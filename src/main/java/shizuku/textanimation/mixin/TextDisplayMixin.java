@@ -43,6 +43,9 @@ public abstract class TextDisplayMixin extends Entity implements TextAnimationAc
 	@Unique
 	private final TextAnimationPlayback textAnimationCrafter$playback = new TextAnimationPlayback();
 
+	@Unique
+	private Object textAnimationCrafter$clientState;
+
 	@Override
 	public String textAnimationCrafter$getAnimationData() {
 		return this.entityData.get(TEXT_ANIMATION_CRAFTER$ANIMATION_DATA);
@@ -57,6 +60,16 @@ public abstract class TextDisplayMixin extends Entity implements TextAnimationAc
 	public TextAnimationPlayback textAnimationCrafter$getPlayback() {
 		this.textAnimationCrafter$playback.update(this.textAnimationCrafter$getAnimationData());
 		return this.textAnimationCrafter$playback;
+	}
+
+	@Override
+	public Object textAnimationCrafter$getClientState() {
+		return this.textAnimationCrafter$clientState;
+	}
+
+	@Override
+	public void textAnimationCrafter$setClientState(Object state) {
+		this.textAnimationCrafter$clientState = state;
 	}
 
 	@Inject(method = "defineSynchedData", at = @At("TAIL"))

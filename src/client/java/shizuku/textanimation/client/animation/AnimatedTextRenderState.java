@@ -11,4 +11,8 @@ public interface AnimatedTextRenderState {
 	Optional<AnimationDefinition> textAnimationCrafter$getDefinition();
 
 	float textAnimationCrafter$elapsedTicks();
+
+	void textAnimationCrafter$setClientState(Object clientState);
+
+	Object textAnimationCrafter$getClientState();
 }

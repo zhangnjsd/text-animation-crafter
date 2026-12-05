@@ -6,4 +6,8 @@ public interface TextAnimationAccessor {
 	void textAnimationCrafter$setAnimationData(String data);
 
 	TextAnimationPlayback textAnimationCrafter$getPlayback();
+
+	Object textAnimationCrafter$getClientState();
+
+	void textAnimationCrafter$setClientState(Object state);
 }

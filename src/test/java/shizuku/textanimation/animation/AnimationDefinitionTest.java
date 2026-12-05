@@ -201,6 +201,30 @@ public class AnimationDefinitionTest {
 	}
 
 	@Test
+	public void extendedDurationControlsLoopPhase() {
+		AnimationDefinition definition = AnimationDefinition.parse("""
+			{"duration": 20, "loop": true, "tracks": [{"type": "fade", "duration": 20}]}
+			""");
+
+		assertEquals(5.0F, definition.timeAt(25.0F), 0.0001F);
+		assertEquals(25.0F, definition.timeAt(25.0F, 40.0F), 0.0001F);
+		assertEquals(1.0F, AnimationEvaluator.evaluateAtTime(definition, 25.0F, 0, 1).opacity(), 0.0001F);
+	}
+
+	@Test
+	public void rejectsMultiplePhysicsTracks() {
+		assertThrows(IllegalArgumentException.class, () -> AnimationDefinition.parse("""
+			{
+				"duration": 100,
+				"tracks": [
+					{"type": "physics_fall"},
+					{"type": "physics_fall"}
+				]
+			}
+			"""));
+	}
+
+	@Test
 	public void reloadingProfilesRestartsPlayback() {
 		Identifier profileId = Identifier.fromNamespaceAndPath("test", "playback_reload");
 		AnimationDefinition first = AnimationDefinition.parse("""

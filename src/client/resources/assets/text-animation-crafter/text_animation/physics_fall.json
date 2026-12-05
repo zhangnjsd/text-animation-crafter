@@ -1,38 +1,29 @@
 {
 	"version": 1,
-	"duration": 180,
-	"loop": true,
+	"duration": 80,
+	"loop": false,
 	"tracks": [
 		{
 			"type": "physics_fall",
 			"start": 0,
-			"duration": 80,
-			"stagger": 30,
+			"stagger": 10,
 			"order": "forward",
-			"easing": "out_quad",
-			"gravity": 0.055,
+			"easing": "out_cubic",
+			"hold": 20,
+			"detach": 8,
+			"drop": 18,
+			"lifetime": 60,
+			"fade": 12,
 			"initial_velocity": 0,
-			"height": 18,
-			"drift": [0.22, 0, 0.08],
-			"spin": [4, 7, 12],
-			"ground": 0,
+			"drift": [0.03, 0, 0.01],
+			"spin": [10, 0, 0],
 			"materialize": {
-				"duration": 12,
-				"from_scale": 0.15,
+				"duration": 6,
+				"from_scale": 0.4,
 				"to_scale": 1,
 				"from_opacity": 0,
 				"to_opacity": 1
 			}
-		},
-		{
-			"type": "fade",
-			"start": 140,
-			"duration": 30,
-			"stagger": 6,
-			"order": "reverse",
-			"easing": "in_quad",
-			"from": 1,
-			"to": 0
 		}
 	]
 }

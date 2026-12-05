@@ -63,30 +63,45 @@ public record AnimationDefinition(
 		}
 
 		List<Track> tracks = new ArrayList<>(trackArray.size());
+		int physicsTrackCount = 0;
 		for (int index = 0; index < trackArray.size(); index++) {
 			JsonElement trackElement = trackArray.get(index);
 			if (!trackElement.isJsonObject()) {
 				throw new IllegalArgumentException("tracks[" + index + "] must be an object");
 			}
-			tracks.add(parseTrack(trackElement.getAsJsonObject(), duration, index));
+			Track track = parseTrack(trackElement.getAsJsonObject(), duration, index);
+			if (track instanceof PhysicsFallTrack) {
+				physicsTrackCount++;
+			}
+			tracks.add(track);
+		}
+		if (physicsTrackCount > 1) {
+			throw new IllegalArgumentException("only one physics_fall track is allowed per animation");
 		}
 		return new AnimationDefinition(CURRENT_VERSION, duration, delay, speed, loop, pingPong, List.copyOf(tracks));
 	}
 
 	public float timeAt(float elapsedTicks) {
+		return timeAt(elapsedTicks, duration);
+	}
+
+	public float timeAt(float elapsedTicks, float durationOverride) {
+		float effectiveDuration = Float.isFinite(durationOverride) && durationOverride > 0.0F
+			? Math.max(duration, durationOverride)
+			: duration;
 		float elapsedAfterDelay = Math.max(0.0F, elapsedTicks - delay) * speed;
 		if (elapsedAfterDelay <= 0.0F) {
 			return 0.0F;
 		}
 		if (pingPong) {
-			float cycle = duration * 2.0F;
+			float cycle = effectiveDuration * 2.0F;
 			float phase = elapsedAfterDelay % cycle;
-			return phase <= duration ? phase : cycle - phase;
+			return phase <= effectiveDuration ? phase : cycle - phase;
 		}
 		if (loop) {
-			return elapsedAfterDelay % duration;
+			return elapsedAfterDelay % effectiveDuration;
 		}
-		return Math.min(elapsedAfterDelay, duration);
+		return Math.min(elapsedAfterDelay, effectiveDuration);
 	}
 
 	private static Track parseTrack(JsonObject object, float defaultDuration, int index) {
@@ -131,7 +146,7 @@ public record AnimationDefinition(
 				float phase = alpha(number(object, "phase", 0.0F), path + ".phase");
 				yield new WaveTrack(start, duration, stagger, order, easing, property, amplitude, frequency, phase);
 			}
-			case "physics_fall" -> parsePhysicsFall(object, path, start, duration, stagger, order, easing);
+			case "physics_fall" -> parsePhysicsFall(object, path, start, defaultDuration, stagger, order, easing);
 			default -> throw new IllegalArgumentException(path + " has unknown type: " + typeId);
 		};
 	}
@@ -140,30 +155,55 @@ public record AnimationDefinition(
 		JsonObject object,
 		String path,
 		float start,
-		float duration,
+		float defaultDuration,
 		float stagger,
 		AnimationOrder order,
 		Easing easing
 	) {
-		float gravity = number(object, "gravity", 0.08F);
-		positive(gravity, path + ".gravity");
 		float initialVelocity = number(object, "initial_velocity", 0.0F);
-		float height = number(object, "height", 18.0F);
 		Vector drift = vector(object, "drift", Vector.ZERO, false);
 		Vector spin = vector(object, "spin", Vector.ZERO, false);
-		float ground = number(object, "ground", 0.0F);
-		PhysicsFallTrack.Materialize materialize = materialize(object, path, duration);
-		PhysicsFallTrack track = new PhysicsFallTrack(start, duration, stagger, order, easing, gravity, initialVelocity, height, drift, spin, ground, materialize);
-		float requiredDuration = materialize.duration() + track.impactTime();
-		if (duration + 0.001F < requiredDuration) {
-			throw new IllegalArgumentException(path + ".duration must cover materialize and fall time; required at least " + requiredDuration + " ticks");
+		float hold = number(object, "hold", 20.0F);
+		nonNegative(hold, path + ".hold");
+		float detach = number(object, "detach", 6.0F);
+		nonNegative(detach, path + ".detach");
+		float drop = number(object, "drop", 0.0F);
+		nonNegative(drop, path + ".drop");
+		int lifetime = integer(object, "lifetime", 120);
+		if (lifetime <= 0) {
+			throw new IllegalArgumentException(path + ".lifetime must be a positive integer");
 		}
-		return track;
+		float fade = number(object, "fade", 0.0F);
+		nonNegative(fade, path + ".fade");
+		if (fade > lifetime) {
+			throw new IllegalArgumentException(path + ".fade must not exceed lifetime");
+		}
+		float duration = number(object, "duration", Math.max(defaultDuration, stagger + hold + detach));
+		positive(duration, path + ".duration");
+		// A glyph that is shown as text must finish materializing before it is released.
+		float phaseLength = hold + detach;
+		PhysicsFallTrack.Materialize materialize = materialize(object, path, phaseLength > 0.0F ? phaseLength : duration);
+		return new PhysicsFallTrack(
+			start,
+			duration,
+			stagger,
+			order,
+			easing,
+			initialVelocity,
+			drift,
+			spin,
+			materialize,
+			hold,
+			detach,
+			drop,
+			lifetime,
+			fade
+		);
 	}
 
-	private static PhysicsFallTrack.Materialize materialize(JsonObject object, String path, float trackDuration) {
+	private static PhysicsFallTrack.Materialize materialize(JsonObject object, String path, float limit) {
 		JsonElement element = object.has("materialize") ? object.get("materialize") : null;
-		float duration = Math.min(10.0F, trackDuration);
+		float duration = Math.min(10.0F, limit);
 		float fromScale = 0.2F;
 		float toScale = 1.0F;
 		float fromOpacity = 0.0F;
@@ -179,8 +219,8 @@ public record AnimationDefinition(
 			fromOpacity = number(materialize, "from_opacity", fromOpacity);
 			toOpacity = number(materialize, "to_opacity", toOpacity);
 		}
-		if (!Float.isFinite(duration) || duration < 0.0F || duration > trackDuration) {
-			throw new IllegalArgumentException(path + ".materialize.duration must be between 0 and the track duration");
+		if (!Float.isFinite(duration) || duration < 0.0F || duration > limit) {
+			throw new IllegalArgumentException(path + ".materialize.duration must be between 0 and the hold plus detach time");
 		}
 		nonNegative(fromScale, path + ".materialize.from_scale");
 		positive(toScale, path + ".materialize.to_scale");
@@ -248,6 +288,17 @@ public record AnimationDefinition(
 
 	private static float number(JsonObject object, String key, float defaultValue) {
 		return object.has(key) && !object.get(key).isJsonNull() ? finite(object.get(key), key) : defaultValue;
+	}
+
+	private static int integer(JsonObject object, String key, int defaultValue) {
+		if (!object.has(key) || object.get(key).isJsonNull()) {
+			return defaultValue;
+		}
+		JsonElement element = object.get(key);
+		if (!element.isJsonPrimitive() || !element.getAsJsonPrimitive().isNumber()) {
+			throw new IllegalArgumentException(key + " must be a number");
+		}
+		return element.getAsInt();
 	}
 
 	private static float finite(JsonElement element, String path) {

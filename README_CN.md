@@ -8,7 +8,7 @@
 - 按字素簇分组，避免拆散 emoji 与组合附加符号
 - 位移、缩放、旋转
 - 周期波形运动
-- 逐字实体化与重力下落，落地后不反弹
+- 逐字生成真实物品实体，翻滚落到方块表面后平躺，不反弹
 - 正序、逆序、中心、两端和固定随机顺序
 - 多种缓动函数
 - 循环、往返、延迟与播放速度
@@ -53,11 +53,11 @@ Minecraft 26.3 的展示实体文本使用文本组件 NBT，不再把 JSON 字�
 | `wave` | 上下波动并轻微摆动 |
 | `pop` | 逐字弹入 |
 | `spiral` | 逐字缩放、旋转并波动 |
-| `physics_fall` | 逐字实体化后受重力落下，带旋转且落地不反弹 |
+| `physics_fall` | 逐字生成真实物品实体，翻滚落到下方方块上并平躺 |
 
 预设 ID 默认使用 `text-animation-crafter` 命名空间，也可以写成 `profile:fade_up` 或 `text-animation-crafter:fade_up`。
 
-内置预设使用固定循环时长，并在需要时加入首尾淡入淡出，面向短文本。`stagger` 表示首个到末个字符的总延迟，因此 40 到 60 tick 才能形成清晰的逐字间隔。文本较长时，请增大 `duration` 或减小 `stagger`，让每个字素簇都能在循环重新开始前完成动画。
+循环预设使用固定循环时长，并在需要时加入首尾淡入淡出，面向短文本。`stagger` 表示首个到末个字符的总延迟，因此 40 到 60 tick 才能形成清晰的逐字间隔。文本较长时，请增大 `duration` 或减小 `stagger`，让每个字素簇都能在循环重新开始前完成动画。`physics_fall` 只播放一次，落下的字符会在地面保留 `lifetime` tick，再用 `fade` tick 淡出。
 
 清除动画：
 
@@ -91,9 +91,9 @@ Minecraft 26.3 的展示实体文本使用文本组件 NBT，不再把 JSON 字�
 | 4 | `/summon text_display ~ ~2 ~ {text:{text:"Wave",color:"aqua"},billboard:"center",alignment:"center",see_through:true,text_opacity:255,background:0,default_background:0b,text_animation:"wave",Tags:["tac_test"]}` |
 | 5 | `/summon text_display ~ ~2 ~ {text:{text:"Pop",color:"yellow"},billboard:"center",alignment:"center",see_through:true,text_opacity:255,background:0,default_background:0b,text_animation:"pop",Tags:["tac_test"]}` |
 | 6 | `/summon text_display ~ ~2 ~ {text:{text:"Spiral",color:"light_purple"},billboard:"center",alignment:"center",see_through:true,text_opacity:255,background:0,default_background:0b,text_animation:"spiral",Tags:["tac_test"]}` |
-| 7 | `/summon text_display ~ ~2 ~ {text:{text:"Physics Fall",color:"white"},billboard:"center",alignment:"center",see_through:true,text_opacity:255,background:0,default_background:0b,text_animation:"physics_fall",Tags:["tac_test"]}` |
+| 7 | `/summon text_display ~ ~2 ~ {text:{text:"Physics Fall",color:"white"},billboard:"center",alignment:"center",see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"physics_fall",Tags:["tac_test"]}` |
 
-测试命令关闭了展示实体背景，便于判断文字移动时是否真的发生亮度变化。
+测试命令关闭了展示实体背景，便于判断文字移动时是否真的发生亮度变化。物理落下示例关闭 `see_through`，让下落的字符被方块遮挡。
 
 ## 数据格式
 
@@ -157,7 +157,7 @@ Minecraft 26.3 的展示实体文本使用文本组件 NBT，不再把 JSON 字�
 }
 ```
 
-三个分量分别为字体坐标系中的 X、Y、Z。多个位移轨道会相加。
+三个分量分别为字体坐标系中的 X、Y、Z，其中 Y 正方向向下。多个位移轨道会相加。
 
 ### 缩放
 
@@ -208,17 +208,18 @@ Minecraft 26.3 的展示实体文本使用文本组件 NBT，不再把 JSON 字�
 ```json
 {
 	"type": "physics_fall",
-	"duration": 80,
-	"stagger": 30,
-	"gravity": 0.055,
+	"stagger": 10,
+	"hold": 20,
+	"detach": 8,
+	"drop": 18,
+	"lifetime": 60,
+	"fade": 12,
 	"initial_velocity": 0,
-	"height": 18,
-	"drift": [0.22, 0, 0.08],
-	"spin": [4, 7, 12],
-	"ground": 0,
+	"drift": [0.03, 0, 0.01],
+	"spin": [10, 0, 0],
 	"materialize": {
-		"duration": 12,
-		"from_scale": 0.15,
+		"duration": 6,
+		"from_scale": 0.4,
 		"to_scale": 1,
 		"from_opacity": 0,
 		"to_opacity": 1
@@ -226,19 +227,27 @@ Minecraft 26.3 的展示实体文本使用文本组件 NBT，不再把 JSON 字�
 }
 ```
 
-字符先在 `height` 高度实体化，然后受重力落向 `ground`。下落过程中保持水平漂移和旋转；碰到地面后位置与旋转立即停止，不反弹。
+每个字素簇依次经历四个阶段：先以文本方式实体化，再原地展示 `hold` tick，然后用 `detach` tick 松脱，最后在脱落瞬间生成真实的物品实体。重力、方块碰撞与落地全部由原版实体负责，因此字符会落在第一个碰到的方块上并平躺；原版物品实体落地时的竖直反弹已被抑制。圆形物品阴影已移除，因为扁平字符不会投出这种阴影。
+
+物品实体会继承脱落瞬间的文本姿态，包括松脱阶段的倾斜，因此两者之间不会出现跳变。实体真正生成之前，字符仍以文本方式绘制，从而掩盖生成所需的 1 tick。字符按文字原本所在的位置逐个生成，落地保留 `lifetime` tick 后，再用 `fade` tick 淡出并移除。
+
+字符落地时，会在其覆盖范围上沿宽度取 5 个点、沿进深取 3 个点测量下方方块。只有与字符齐平的表面才算支撑，因此方块旁边更低的台阶撑不住它；采样点若起始于相邻的更高方块内部，也算被支撑。中心悬出边缘、中心线上 5 个采样点中超过 1 个悬空、或全部采样点中不足一半被支撑的字符，会朝无支撑的一侧翻滚、滑出方块，并贴着方块落向下方表面，随后重新测量一次；被支撑住的字符留在原地，并每 10 tick 重新测量一次。
+
+这些下落字符是客户端实体，不会保存在世界中，也不随展示实体写入存档。移除动画、更换动画或离开该区域时，它们会被丢弃。
 
 | 字段 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `gravity` | 数字 | `0.08` | 向下的加速度，单位为字体单位每 tick 平方，必须大于 0 |
-| `initial_velocity` | 数字 | `0` | 初始向下速度，单位为字体单位每 tick；负值会先向上运动 |
-| `height` | 数字 | `18` | 相对 `ground` 的起始 Y 偏移 |
-| `drift` | `[x, y, z]` | `[0, 0, 0]` | X、Z 为水平速度；Y 会叠加到初始垂直速度上 |
-| `spin` | `[x, y, z]` | `[0, 0, 0]` | 旋转速度，单位为度每 tick |
-| `ground` | 数字 | `0` | 字符停止时所在的 Y 偏移 |
+| `hold` | 数字 | `20` | 字符开始松脱之前，以文本方式原地展示的 tick 数 |
+| `detach` | 数字 | `6` | 松脱阶段的 tick 数，期间字符倾斜并下沉，随后被释放 |
+| `drop` | 数字 | `0` | 下落应当耗时的 tick 数；`0` 表示原版自由落体。正值会反解初速度，让字符在该 tick 数后落到下方方块；下方没有方块时回退为自由落体 |
+| `lifetime` | 整数 | `120` | 字符落地后保持的 tick 数，之后开始淡出；必须大于 0 |
+| `fade` | 数字 | `0` | 落地阶段末尾的淡出 tick 数，不能超过 `lifetime` |
+| `initial_velocity` | 数字 | `0` | 初始竖直速度，单位为方块每 tick；正值会先向上运动。`drop` 反解下落时该值被忽略 |
+| `drift` | `[x, y, z]` | `[0, 0, 0]` | 初始水平速度，单位为方块每 tick；Y 会叠加到竖直速度上 |
+| `spin` | `[x, y, z]` | `[0, 0, 0]` | 下落时的翻滚速度，单位为度每 tick；字符躺平前逐渐衰减 |
 | `materialize` | 对象 | 见下文 | 实体化的时间、缩放与透明度 |
 
-`materialize` 默认用 10 tick 从缩放 `0.2`、透明度 `0` 过渡到缩放 `1`、透明度 `1`。字段包括 `duration`、`from_scale`、`to_scale`、`from_opacity` 和 `to_opacity`。轨道 `duration` 应足够覆盖实体化与下落过程。
+`materialize` 默认从缩放 `0.2`、透明度 `0` 过渡到缩放 `1`、透明度 `1`，最长 10 tick，且不会超过 `hold + detach`。字段包括 `duration`、`from_scale`、`to_scale`、`from_opacity` 和 `to_opacity`。轨道 `duration` 默认为 `stagger + hold + detach`。旧的 `gravity`、`height`、`ground` 键仍可书写但会被忽略，下落已由物品实体接管。
 
 ### 缓动函数
 

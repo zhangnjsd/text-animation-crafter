@@ -3,6 +3,9 @@
 	"package": "shizuku.textanimation.client.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"client": [
+		"ItemEntityMixin",
+		"ItemEntityRenderStateMixin",
+		"ItemEntityRendererMixin",
 		"TextDisplayEntityRenderStateMixin",
 		"TextDisplayRendererMixin"
 	],

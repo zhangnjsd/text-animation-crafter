@@ -10,6 +10,7 @@ import org.junit.Test;
 import shizuku.textanimation.animation.AnimationDefinition.Track;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 public class PresetTest {
@@ -29,7 +30,9 @@ public class PresetTest {
 				assertTrue(preset.toString(), definition.duration() > 0.0F);
 
 				for (Track track : definition.tracks()) {
-					float completion = track.start() + track.duration() + track.stagger();
+					float completion = track instanceof PhysicsFallTrack physicsFall
+						? physicsFall.endTime(8)
+						: track.start() + track.duration() + track.stagger();
 					assertTrue(
 						preset + " track finishes after the loop duration: " + completion,
 						completion <= definition.duration() + 0.001F
@@ -37,6 +40,32 @@ public class PresetTest {
 				}
 			}
 		}
+	}
+
+	@Test
+	public void physicsFallPresetSpawnsItemEntitiesOnce() throws Exception {
+		AnimationDefinition definition = AnimationDefinition.parse(
+			Files.readString(PRESET_DIRECTORY.resolve("physics_fall.json"))
+		);
+		PhysicsFallTrack track = definition.tracks().stream()
+			.filter(PhysicsFallTrack.class::isInstance)
+			.map(PhysicsFallTrack.class::cast)
+			.findFirst()
+			.orElseThrow();
+
+		assertFalse(definition.loop());
+		assertEquals(0.0F, track.spin().y(), 0.0001F);
+		assertEquals(0.0F, track.spin().z(), 0.0001F);
+		assertEquals(10.0F, track.spin().x(), 0.0001F);
+		assertEquals(6.0F, track.materialize().duration(), 0.0001F);
+		assertEquals(0.0F, track.initialVelocity(), 0.0001F);
+		assertEquals(20.0F, track.hold(), 0.0001F);
+		assertEquals(8.0F, track.detach(), 0.0001F);
+		assertEquals(18.0F, track.drop(), 0.0001F);
+		assertEquals(60, track.lifetime());
+		assertEquals(12.0F, track.fade(), 0.0001F);
+		assertTrue(track.materialize().duration() <= track.hold() + track.detach());
+		assertTrue(track.endTime(4) <= definition.duration() + 0.001F);
 	}
 
 	@Test

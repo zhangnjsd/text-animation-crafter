@@ -18,11 +18,23 @@ public abstract class TextDisplayEntityRenderStateMixin implements AnimatedTextR
 	private TextAnimationPlayback textAnimationCrafter$playback;
 	@Unique
 	private float textAnimationCrafter$partialTick;
+	@Unique
+	private Object textAnimationCrafter$clientState;
 
 	@Override
 	public void textAnimationCrafter$setPlayback(TextAnimationPlayback playback, float partialTick) {
 		this.textAnimationCrafter$playback = playback;
 		this.textAnimationCrafter$partialTick = partialTick;
+	}
+
+	@Override
+	public void textAnimationCrafter$setClientState(Object clientState) {
+		this.textAnimationCrafter$clientState = clientState;
+	}
+
+	@Override
+	public Object textAnimationCrafter$getClientState() {
+		return this.textAnimationCrafter$clientState;
 	}
 
 	@Override

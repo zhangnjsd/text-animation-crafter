@@ -14,6 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import shizuku.textanimation.animation.TextAnimationAccessor;
 import shizuku.textanimation.client.animation.AnimatedTextRenderer;
 import shizuku.textanimation.client.animation.AnimatedTextRenderState;
+import shizuku.textanimation.client.animation.GlyphSpawnTracker;
 
 @Mixin(targets = "net.minecraft.client.renderer.entity.DisplayRenderer$TextDisplayRenderer")
 public abstract class TextDisplayRendererMixin {
@@ -24,10 +25,17 @@ public abstract class TextDisplayRendererMixin {
 		float partialTick,
 		CallbackInfo callbackInfo
 	) {
-		((AnimatedTextRenderState)state).textAnimationCrafter$setPlayback(
-			((TextAnimationAccessor)entity).textAnimationCrafter$getPlayback(),
-			partialTick
-		);
+		TextAnimationAccessor accessor = (TextAnimationAccessor)entity;
+		Object clientState = accessor.textAnimationCrafter$getClientState();
+		if (clientState == null) {
+			clientState = new GlyphSpawnTracker();
+			accessor.textAnimationCrafter$setClientState(clientState);
+		}
+		if (clientState instanceof GlyphSpawnTracker tracker) {
+			tracker.setOwnerEntityId(entity.getId());
+		}
+		((AnimatedTextRenderState)state).textAnimationCrafter$setPlayback(accessor.textAnimationCrafter$getPlayback(), partialTick);
+		((AnimatedTextRenderState)state).textAnimationCrafter$setClientState(clientState);
 	}
 
 	@Inject(method = "submitInner", at = @At("HEAD"), cancellable = true)
