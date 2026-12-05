@@ -3,7 +3,7 @@
 	"package": "shizuku.textanimation.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"mixins": [
-		"ExampleMixin"
+		"TextDisplayMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

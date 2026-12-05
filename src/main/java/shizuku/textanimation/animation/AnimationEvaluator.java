@@ -1,0 +1,96 @@
+package shizuku.textanimation.animation;
+
+import shizuku.textanimation.animation.AnimationDefinition.FadeTrack;
+import shizuku.textanimation.animation.AnimationDefinition.RotateTrack;
+import shizuku.textanimation.animation.AnimationDefinition.ScaleTrack;
+import shizuku.textanimation.animation.AnimationDefinition.Track;
+import shizuku.textanimation.animation.AnimationDefinition.TranslateTrack;
+import shizuku.textanimation.animation.AnimationDefinition.Vector;
+import shizuku.textanimation.animation.AnimationDefinition.WaveTrack;
+
+public final class AnimationEvaluator {
+	private static final float TWO_PI = (float)(Math.PI * 2.0);
+
+	private AnimationEvaluator() {
+	}
+
+	public static GlyphTransform evaluate(AnimationDefinition definition, float elapsedTicks, int index, int count) {
+		GlyphTransform transform = new GlyphTransform();
+		float time = definition.timeAt(elapsedTicks);
+		for (Track track : definition.tracks()) {
+			switch (track) {
+				case FadeTrack fade -> applyFade(transform, fade, time, index, count);
+				case TranslateTrack translate -> applyTranslate(transform, translate, time, index, count);
+				case ScaleTrack scale -> applyScale(transform, scale, time, index, count);
+				case RotateTrack rotate -> applyRotate(transform, rotate, time, index, count);
+				case WaveTrack wave -> applyWave(transform, wave, time, index, count);
+			}
+		}
+		return transform;
+	}
+
+	private static void applyFade(GlyphTransform transform, FadeTrack track, float time, int index, int count) {
+		float progress = progress(track, time, index, count);
+		transform.multiplyOpacity(lerp(track.from(), track.to(), progress));
+	}
+
+	private static void applyTranslate(GlyphTransform transform, TranslateTrack track, float time, int index, int count) {
+		float progress = progress(track, time, index, count);
+		Vector offset = lerp(track.from(), track.to(), progress);
+		transform.addOffset(offset.x(), offset.y(), offset.z());
+	}
+
+	private static void applyScale(GlyphTransform transform, ScaleTrack track, float time, int index, int count) {
+		float progress = progress(track, time, index, count);
+		Vector scale = lerp(track.from(), track.to(), progress);
+		transform.multiplyScale(scale.x(), scale.y(), scale.z());
+	}
+
+	private static void applyRotate(GlyphTransform transform, RotateTrack track, float time, int index, int count) {
+		float progress = progress(track, time, index, count);
+		Vector rotation = lerp(track.from(), track.to(), progress);
+		transform.addRotation(rotation.x(), rotation.y(), rotation.z());
+	}
+
+	private static void applyWave(GlyphTransform transform, WaveTrack track, float time, int index, int count) {
+		float localTime = time - track.start() - track.characterDelay(index, count);
+		if (localTime < 0.0F || localTime > track.duration()) {
+			return;
+		}
+		float phase = localTime / track.duration();
+		float cycles = phase * track.frequency();
+		float wholeCycles = (float)Math.floor(cycles);
+		float cyclePhase = cycles - wholeCycles;
+		float easedCycle = track.easing().apply(cyclePhase);
+		float wave = (float)Math.sin(((wholeCycles + easedCycle + track.phase()) * TWO_PI));
+		Vector amplitude = track.amplitude();
+		switch (track.property()) {
+			case TRANSLATE -> transform.addOffset(wave * amplitude.x(), wave * amplitude.y(), wave * amplitude.z());
+			case SCALE -> transform.multiplyScale(
+				1.0F + wave * amplitude.x(),
+				1.0F + wave * amplitude.y(),
+				1.0F + wave * amplitude.z()
+			);
+			case ROTATE -> transform.addRotation(wave * amplitude.x(), wave * amplitude.y(), wave * amplitude.z());
+			case OPACITY -> transform.multiplyOpacity(1.0F + wave * amplitude.x());
+		}
+	}
+
+	private static float progress(Track track, float time, int index, int count) {
+		float localTime = time - track.start() - track.characterDelay(index, count);
+		float raw = localTime / track.duration();
+		return track.easing().apply(Easing.clamp(raw));
+	}
+
+	private static float lerp(float from, float to, float progress) {
+		return from + (to - from) * progress;
+	}
+
+	private static Vector lerp(Vector from, Vector to, float progress) {
+		return new Vector(
+			lerp(from.x(), to.x(), progress),
+			lerp(from.y(), to.y(), progress),
+			lerp(from.z(), to.z(), progress)
+		);
+	}
+}

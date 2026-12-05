@@ -4,6 +4,7 @@ import net.fabricmc.api.ModInitializer;
 
 import net.minecraft.resources.Identifier;
 
+import org.jspecify.annotations.NonNull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -21,10 +22,10 @@ public class TextAnimationCrafter implements ModInitializer {
 		// However, some things (like resources) may still be uninitialized.
 		// Proceed with mild caution.
 
-		LOGGER.info("Hello Fabric world!");
+		LOGGER.info("Text Animation Crafter initialized.");
 	}
 
-	public static Identifier id(String path) {
+	public static Identifier id(@NonNull String path) {
 		return Identifier.fromNamespaceAndPath(MOD_ID, path);
 	}
 }

@@ -1,0 +1,25 @@
+{
+	"version": 1,
+	"duration": 80,
+	"loop": true,
+	"tracks": [
+		{
+			"type": "fade",
+			"start": 0,
+			"duration": 2,
+			"stagger": 2,
+			"order": "forward",
+			"easing": "linear",
+			"from": 0,
+			"to": 1
+		},
+		{
+			"type": "fade",
+			"start": 65,
+			"duration": 2,
+			"easing": "linear",
+			"from": 1,
+			"to": 0
+		}
+	]
+}

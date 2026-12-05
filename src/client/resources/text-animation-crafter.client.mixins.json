@@ -3,7 +3,8 @@
 	"package": "shizuku.textanimation.client.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"client": [
-		"ExampleClientMixin"
+		"TextDisplayEntityRenderStateMixin",
+		"TextDisplayRendererMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

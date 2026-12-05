@@ -1,0 +1,27 @@
+{
+	"version": 1,
+	"duration": 40,
+	"loop": true,
+	"tracks": [
+		{
+			"type": "wave",
+			"property": "translate",
+			"start": 0,
+			"duration": 40,
+			"order": "forward",
+			"amplitude": [0, 1.5, 0],
+			"frequency": 2,
+			"phase": 0
+		},
+		{
+			"type": "wave",
+			"property": "rotate",
+			"start": 0,
+			"duration": 40,
+			"order": "center",
+			"amplitude": [0, 0, 8],
+			"frequency": 2,
+			"phase": 0.25
+		}
+	]
+}

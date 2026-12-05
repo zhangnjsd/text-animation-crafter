@@ -3,7 +3,7 @@
 	"id": "text-animation-crafter",
 	"version": "${version}",
 	"name": "Text Animation Crafter",
-	"description": "This is an example description! Tell everyone what your mod is about!",
+	"description": "Adds data-driven per-character animation to Minecraft text displays.",
 	"authors": [
 		"Me!"
 	],
