@@ -1,27 +1,27 @@
 {
 	"version": 1,
-	"duration": 40,
+	"duration": 80,
 	"loop": true,
 	"tracks": [
 		{
 			"type": "wave",
 			"property": "translate",
 			"start": 0,
-			"duration": 40,
+			"duration": 80,
 			"order": "forward",
-			"amplitude": [0, 1.5, 0],
-			"frequency": 2,
+			"amplitude": [0, 2, 0],
+			"frequency": 1,
 			"phase": 0
 		},
 		{
 			"type": "wave",
 			"property": "rotate",
 			"start": 0,
-			"duration": 40,
+			"duration": 80,
 			"order": "center",
-			"amplitude": [0, 0, 8],
-			"frequency": 2,
-			"phase": 0.25
+			"amplitude": [0, 0, 6],
+			"frequency": 1.5,
+			"phase": 0
 		}
 	]
 }

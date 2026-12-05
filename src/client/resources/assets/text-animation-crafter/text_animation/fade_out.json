@@ -1,20 +1,23 @@
 {
 	"version": 1,
-	"duration": 50,
+	"duration": 160,
 	"loop": true,
 	"tracks": [
 		{
 			"type": "fade",
 			"start": 0,
-			"duration": 30,
-			"from": 1,
+			"duration": 10,
+			"stagger": 40,
+			"order": "forward",
+			"easing": "out_quad",
+			"from": 0,
 			"to": 1
 		},
 		{
 			"type": "fade",
-			"start": 30,
-			"duration": 8,
-			"stagger": 1,
+			"start": 60,
+			"duration": 20,
+			"stagger": 40,
 			"order": "reverse",
 			"easing": "in_quad",
 			"from": 1,

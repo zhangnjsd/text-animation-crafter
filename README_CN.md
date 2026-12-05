@@ -8,6 +8,7 @@
 - 按字素簇分组，避免拆散 emoji 与组合附加符号
 - 位移、缩放、旋转
 - 周期波形运动
+- 逐字实体化与重力下落，落地后不反弹
 - 正序、逆序、中心、两端和固定随机顺序
 - 多种缓动函数
 - 循环、往返、延迟与播放速度
@@ -25,8 +26,16 @@
 创建一个展示实体：
 
 ```mcfunction
-/summon text_display ~ ~ ~ {text:'{"text":"Hello Fabric","color":"gold"}',billboard:"center",see_through:true,text_opacity:255}
+/summon text_display ~ ~ ~ {text:{text:"Hello Fabric",color:"gold"},billboard:"center",see_through:true,text_opacity:255}
 ```
+
+Minecraft 26.3 的展示实体文本使用文本组件 NBT，不再把 JSON 字符串直接作为组件解析。多种样式可以使用组件列表：
+
+```mcfunction
+/summon text_display ~ ~ ~ {text:[{text:"Hello ",color:"gold"},{text:"Fabric",color:"aqua"}],billboard:"center"}
+```
+
+本模组仍兼容旧格式，例如 `text:'{"text":"Hello Fabric","color":"gold"}'`。
 
 为最近的展示实体设置内置预设：
 
@@ -44,10 +53,11 @@
 | `wave` | 上下波动并轻微摆动 |
 | `pop` | 逐字弹入 |
 | `spiral` | 逐字缩放、旋转并波动 |
+| `physics_fall` | 逐字实体化后受重力落下，带旋转且落地不反弹 |
 
 预设 ID 默认使用 `text-animation-crafter` 命名空间，也可以写成 `profile:fade_up` 或 `text-animation-crafter:fade_up`。
 
-内置预设使用固定循环时长，面向短文本。文本较长时，请增大 `duration` 或减小 `stagger`，让每个字素簇都能在循环重新开始前完成动画。
+内置预设使用固定循环时长，并在需要时加入首尾淡入淡出，面向短文本。`stagger` 表示首个到末个字符的总延迟，因此 40 到 60 tick 才能形成清晰的逐字间隔。文本较长时，请增大 `duration` 或减小 `stagger`，让每个字素簇都能在循环重新开始前完成动画。
 
 清除动画：
 
@@ -60,8 +70,30 @@
 `text_animation` 是以 `{` 开头的 JSON 字符串时，会直接解析为动画定义。SNBT 中可以用单引号包住 JSON：
 
 ```mcfunction
-/data merge entity @e[type=text_display,limit=1,sort=nearest] {text_animation:'{"version":1,"duration":40,"loop":true,"tracks":[{"type":"fade","duration":5,"stagger":10,"from":0,"to":1,"easing":"out_cubic"}]}'}
+/data merge entity @e[type=text_display,limit=1,sort=nearest] {text_animation:'{"version":1,"duration":120,"loop":true,"tracks":[{"type":"fade","duration":20,"stagger":40,"from":0,"to":1,"easing":"out_cubic"}]}'}
 ```
+
+## 命令方块测试布置
+
+使用 1 个脉冲命令方块和 7 个连锁命令方块。所有连锁方块应朝同一方向，并设置为“始终启用”。
+
+脉冲命令方块：
+
+```mcfunction
+/kill @e[type=text_display,tag=tac_test]
+```
+
+| 连锁方块 | 命令 |
+| --- | --- |
+| 1 | `/summon text_display ~ ~2 ~ {text:{text:"Fade Up",color:"gold"},billboard:"center",alignment:"center",see_through:true,text_opacity:255,background:0,default_background:0b,text_animation:"fade_up",Tags:["tac_test"]}` |
+| 2 | `/summon text_display ~ ~2 ~ {text:{text:"Fade Out",color:"red"},billboard:"center",alignment:"center",see_through:true,text_opacity:255,background:0,default_background:0b,text_animation:"fade_out",Tags:["tac_test"]}` |
+| 3 | `/summon text_display ~ ~2 ~ {text:{text:"Typewriter",color:"green"},billboard:"center",alignment:"center",see_through:true,text_opacity:255,background:0,default_background:0b,text_animation:"typewriter",Tags:["tac_test"]}` |
+| 4 | `/summon text_display ~ ~2 ~ {text:{text:"Wave",color:"aqua"},billboard:"center",alignment:"center",see_through:true,text_opacity:255,background:0,default_background:0b,text_animation:"wave",Tags:["tac_test"]}` |
+| 5 | `/summon text_display ~ ~2 ~ {text:{text:"Pop",color:"yellow"},billboard:"center",alignment:"center",see_through:true,text_opacity:255,background:0,default_background:0b,text_animation:"pop",Tags:["tac_test"]}` |
+| 6 | `/summon text_display ~ ~2 ~ {text:{text:"Spiral",color:"light_purple"},billboard:"center",alignment:"center",see_through:true,text_opacity:255,background:0,default_background:0b,text_animation:"spiral",Tags:["tac_test"]}` |
+| 7 | `/summon text_display ~ ~2 ~ {text:{text:"Physics Fall",color:"white"},billboard:"center",alignment:"center",see_through:true,text_opacity:255,background:0,default_background:0b,text_animation:"physics_fall",Tags:["tac_test"]}` |
+
+测试命令关闭了展示实体背景，便于判断文字移动时是否真的发生亮度变化。
 
 ## 数据格式
 
@@ -81,7 +113,7 @@
 
 | 字段 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `type` | 字符串 | 必填 | `fade`、`translate`、`scale`、`rotate` 或 `wave` |
+| `type` | 字符串 | 必填 | `fade`、`translate`、`scale`、`rotate`、`wave` 或 `physics_fall` |
 | `start` | 数字 | `0` | 轨道开始时间，单位为 tick |
 | `duration` | 数字 | 顶层时长 | 轨道持续时间 |
 | `stagger` | 数字 | `0` | 第一个字符到最后一个字符的总延迟 |
@@ -171,6 +203,43 @@
 
 `property` 可选 `translate`、`scale`、`rotate` 或 `opacity`。`frequency` 是轨道时长内的周期数，`phase` 是周期相位，范围为 0 到 1。波形只在该轨道的时间范围内生效。轨道结束时变换会直接归零，因此选择 `frequency` 和 `phase` 时需要考虑这个边界。
 
+### 物理落下
+
+```json
+{
+	"type": "physics_fall",
+	"duration": 80,
+	"stagger": 30,
+	"gravity": 0.055,
+	"initial_velocity": 0,
+	"height": 18,
+	"drift": [0.22, 0, 0.08],
+	"spin": [4, 7, 12],
+	"ground": 0,
+	"materialize": {
+		"duration": 12,
+		"from_scale": 0.15,
+		"to_scale": 1,
+		"from_opacity": 0,
+		"to_opacity": 1
+	}
+}
+```
+
+字符先在 `height` 高度实体化，然后受重力落向 `ground`。下落过程中保持水平漂移和旋转；碰到地面后位置与旋转立即停止，不反弹。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `gravity` | 数字 | `0.08` | 向下的加速度，单位为字体单位每 tick 平方，必须大于 0 |
+| `initial_velocity` | 数字 | `0` | 初始向下速度，单位为字体单位每 tick；负值会先向上运动 |
+| `height` | 数字 | `18` | 相对 `ground` 的起始 Y 偏移 |
+| `drift` | `[x, y, z]` | `[0, 0, 0]` | X、Z 为水平速度；Y 会叠加到初始垂直速度上 |
+| `spin` | `[x, y, z]` | `[0, 0, 0]` | 旋转速度，单位为度每 tick |
+| `ground` | 数字 | `0` | 字符停止时所在的 Y 偏移 |
+| `materialize` | 对象 | 见下文 | 实体化的时间、缩放与透明度 |
+
+`materialize` 默认用 10 tick 从缩放 `0.2`、透明度 `0` 过渡到缩放 `1`、透明度 `1`。字段包括 `duration`、`from_scale`、`to_scale`、`from_opacity` 和 `to_opacity`。轨道 `duration` 应足够覆盖实体化与下落过程。
+
 ### 缓动函数
 
 支持以下标识符：
@@ -215,7 +284,7 @@ assets/example/text_animation/title_reveal.json
 ./gradlew test
 ```
 
-测试覆盖 JSON 解析、时间轴、字符顺序、循环、往返、轨道组合、波形和全部缓动函数的端点。
+测试覆盖 JSON 解析、时间轴、字符顺序、循环、往返、轨道组合、波形、物理落下、预设校验、循环边界和全部缓动函数的端点。
 
 ## 许可
 

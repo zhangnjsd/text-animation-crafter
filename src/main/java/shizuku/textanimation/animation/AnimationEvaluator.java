@@ -24,6 +24,7 @@ public final class AnimationEvaluator {
 				case ScaleTrack scale -> applyScale(transform, scale, time, index, count);
 				case RotateTrack rotate -> applyRotate(transform, rotate, time, index, count);
 				case WaveTrack wave -> applyWave(transform, wave, time, index, count);
+				case PhysicsFallTrack physicsFall -> applyPhysicsFall(transform, physicsFall, time, index, count);
 			}
 		}
 		return transform;
@@ -74,6 +75,49 @@ public final class AnimationEvaluator {
 			case ROTATE -> transform.addRotation(wave * amplitude.x(), wave * amplitude.y(), wave * amplitude.z());
 			case OPACITY -> transform.multiplyOpacity(1.0F + wave * amplitude.x());
 		}
+	}
+
+	private static void applyPhysicsFall(GlyphTransform transform, PhysicsFallTrack track, float time, int index, int count) {
+		PhysicsFallTrack.Materialize materialize = track.materialize();
+		float localTime = time - track.start() - track.characterDelay(index, count);
+		if (localTime < 0.0F) {
+			transform.multiplyOpacity(0.0F);
+			transform.multiplyScale(materialize.fromScale(), materialize.fromScale(), materialize.fromScale());
+			transform.addOffset(0.0F, track.height(), 0.0F);
+			return;
+		}
+		if (localTime < materialize.duration()) {
+			float materializeProgress = track.easing().apply(localTime / materialize.duration());
+			transform.multiplyOpacity(lerp(materialize.fromOpacity(), materialize.toOpacity(), materializeProgress));
+			float scale = lerp(materialize.fromScale(), materialize.toScale(), materializeProgress);
+			transform.multiplyScale(scale, scale, scale);
+			transform.addOffset(0.0F, track.height(), 0.0F);
+			return;
+		}
+
+		float fallTime = localTime - materialize.duration();
+		float stopTime = track.impactTime();
+		float simulatedTime = Math.min(fallTime, stopTime);
+		boolean landed = fallTime >= stopTime;
+		float verticalVelocity = track.initialVelocity() + track.drift().y();
+		float y = track.height() + verticalVelocity * simulatedTime - 0.5F * track.gravity() * simulatedTime * simulatedTime;
+		if (landed) {
+			y = track.ground();
+		}
+		float x = track.drift().x() * simulatedTime;
+		float z = track.drift().z() * simulatedTime;
+		float remainingHeight = Math.max(0.0F, y - track.ground());
+		float tiltX = (float)Math.toDegrees(Math.atan2(track.drift().z() * simulatedTime, remainingHeight + 1.0F));
+		float tiltZ = (float)Math.toDegrees(Math.atan2(track.drift().x() * simulatedTime, remainingHeight + 1.0F));
+		Vector spin = track.spin();
+		transform.multiplyOpacity(materialize.toOpacity());
+		transform.multiplyScale(materialize.toScale(), materialize.toScale(), materialize.toScale());
+		transform.addOffset(x, y, z);
+		transform.addRotation(
+			spin.x() * simulatedTime + tiltX,
+			spin.y() * simulatedTime,
+			spin.z() * simulatedTime + tiltZ
+		);
 	}
 
 	private static float progress(Track track, float time, int index, int count) {

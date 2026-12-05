@@ -1,5 +1,10 @@
 package shizuku.textanimation.mixin;
 
+import com.google.gson.JsonParser;
+import com.mojang.serialization.JsonOps;
+
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -16,6 +21,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import shizuku.textanimation.TextAnimationCrafter;
 import shizuku.textanimation.animation.TextAnimationAccessor;
 import shizuku.textanimation.animation.TextAnimationPlayback;
 
@@ -61,6 +67,26 @@ public abstract class TextDisplayMixin extends Entity implements TextAnimationAc
 	@Inject(method = "readAdditionalSaveData", at = @At("TAIL"))
 	private void textAnimationCrafter$readAnimationData(ValueInput input, CallbackInfo callbackInfo) {
 		this.textAnimationCrafter$setAnimationData(input.getStringOr(TEXT_ANIMATION_CRAFTER$TAG, ""));
+		this.textAnimationCrafter$readLegacyJsonText(input);
+	}
+
+	@Unique
+	private void textAnimationCrafter$readLegacyJsonText(ValueInput input) {
+		String raw = input.getStringOr("text", "").stripLeading();
+		if (!raw.startsWith("{") && !raw.startsWith("[")) {
+			return;
+		}
+		try {
+			Component parsed = ComponentSerialization.CODEC
+				.parse(JsonOps.INSTANCE, JsonParser.parseString(raw))
+				.result()
+				.orElse(null);
+			if (parsed != null) {
+				((Display.TextDisplay) (Object) this).setText(parsed);
+			}
+		} catch (RuntimeException exception) {
+			TextAnimationCrafter.LOGGER.warn("Failed to parse legacy JSON display entity text {}", raw, exception);
+		}
 	}
 
 	@Inject(method = "addAdditionalSaveData", at = @At("TAIL"))

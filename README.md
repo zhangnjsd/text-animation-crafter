@@ -10,6 +10,7 @@ Currently supported:
 - Grapheme-cluster grouping keeps emoji and combining marks together
 - Translation, scaling, and rotation
 - Periodic wave motion
+- Per-character materialization and gravity-driven falling with a non-bouncing ground impact
 - Forward, reverse, center-out, edges-in, and fixed random ordering
 - Multiple easing functions
 - Looping, ping-pong playback, delay, and playback speed
@@ -27,8 +28,16 @@ Currently supported:
 Create a display entity:
 
 ```mcfunction
-/summon text_display ~ ~ ~ {text:'{"text":"Hello Fabric","color":"gold"}',billboard:"center",see_through:true,text_opacity:255}
+/summon text_display ~ ~ ~ {text:{text:"Hello Fabric",color:"gold"},billboard:"center",see_through:true,text_opacity:255}
 ```
+
+Minecraft 26.3 stores display text as a text-component NBT value, not as a JSON string. For multiple styles, use a component list:
+
+```mcfunction
+/summon text_display ~ ~ ~ {text:[{text:"Hello ",color:"gold"},{text:"Fabric",color:"aqua"}],billboard:"center"}
+```
+
+Legacy JSON strings such as `text:'{"text":"Hello Fabric","color":"gold"}'` are still accepted by this mod for compatibility.
 
 Set a built-in preset on the nearest display entity:
 
@@ -46,10 +55,11 @@ Available presets:
 | `wave` | Moves up and down with a slight sway |
 | `pop` | Pops in character by character |
 | `spiral` | Scales, rotates, and waves each character |
+| `physics_fall` | Materializes each character above the ground, then drops it with gravity and spin |
 
 Preset IDs use the `text-animation-crafter` namespace by default. You can also write them as `profile:fade_up` or `text-animation-crafter:fade_up`.
 
-Built-in presets use fixed loop lengths and are tuned for short text. For longer text, increase `duration` or reduce `stagger` so every grapheme cluster can finish its animation before the loop restarts.
+Built-in presets use fixed loop lengths, include boundary fades where needed, and are tuned for short text. Their `stagger` values use the total first-to-last delay, so 40 to 60 ticks produces clearly separated characters. For longer text, increase `duration` or reduce `stagger` so every grapheme cluster can finish its animation before the loop restarts.
 
 Clear the animation:
 
@@ -62,8 +72,30 @@ Clear the animation:
 If `text_animation` is a JSON string beginning with `{`, it is parsed directly as an animation definition. In SNBT, you can enclose the JSON in single quotes:
 
 ```mcfunction
-/data merge entity @e[type=text_display,limit=1,sort=nearest] {text_animation:'{"version":1,"duration":40,"loop":true,"tracks":[{"type":"fade","duration":5,"stagger":10,"from":0,"to":1,"easing":"out_cubic"}]}'}
+/data merge entity @e[type=text_display,limit=1,sort=nearest] {text_animation:'{"version":1,"duration":120,"loop":true,"tracks":[{"type":"fade","duration":20,"stagger":40,"from":0,"to":1,"easing":"out_cubic"}]}'}
 ```
+
+## Command Block Test Setup
+
+Use one pulse command block followed by seven chain command blocks. All chain blocks should face the same direction and be set to **Always Active**.
+
+Pulse command block:
+
+```mcfunction
+/kill @e[type=text_display,tag=tac_test]
+```
+
+| Chain block | Command |
+| --- | --- |
+| 1 | `/summon text_display ~ ~2 ~ {text:{text:"Fade Up",color:"gold"},billboard:"center",alignment:"center",see_through:true,text_opacity:255,background:0,default_background:0b,text_animation:"fade_up",Tags:["tac_test"]}` |
+| 2 | `/summon text_display ~ ~2 ~ {text:{text:"Fade Out",color:"red"},billboard:"center",alignment:"center",see_through:true,text_opacity:255,background:0,default_background:0b,text_animation:"fade_out",Tags:["tac_test"]}` |
+| 3 | `/summon text_display ~ ~2 ~ {text:{text:"Typewriter",color:"green"},billboard:"center",alignment:"center",see_through:true,text_opacity:255,background:0,default_background:0b,text_animation:"typewriter",Tags:["tac_test"]}` |
+| 4 | `/summon text_display ~ ~2 ~ {text:{text:"Wave",color:"aqua"},billboard:"center",alignment:"center",see_through:true,text_opacity:255,background:0,default_background:0b,text_animation:"wave",Tags:["tac_test"]}` |
+| 5 | `/summon text_display ~ ~2 ~ {text:{text:"Pop",color:"yellow"},billboard:"center",alignment:"center",see_through:true,text_opacity:255,background:0,default_background:0b,text_animation:"pop",Tags:["tac_test"]}` |
+| 6 | `/summon text_display ~ ~2 ~ {text:{text:"Spiral",color:"light_purple"},billboard:"center",alignment:"center",see_through:true,text_opacity:255,background:0,default_background:0b,text_animation:"spiral",Tags:["tac_test"]}` |
+| 7 | `/summon text_display ~ ~2 ~ {text:{text:"Physics Fall",color:"white"},billboard:"center",alignment:"center",see_through:true,text_opacity:255,background:0,default_background:0b,text_animation:"physics_fall",Tags:["tac_test"]}` |
+
+The test commands disable display backgrounds so brightness changes caused by moving text over a background are easier to spot.
 
 ## Data Format
 
@@ -83,7 +115,7 @@ All tracks share these fields:
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
-| `type` | String | Required | `fade`, `translate`, `scale`, `rotate`, or `wave` |
+| `type` | String | Required | `fade`, `translate`, `scale`, `rotate`, `wave`, or `physics_fall` |
 | `start` | Number | `0` | Track start time, in ticks |
 | `duration` | Number | Top-level duration | Track duration |
 | `stagger` | Number | `0` | Total delay from the first character to the last |
@@ -173,6 +205,43 @@ The three components are angles in degrees around the X, Y, and Z axes. Multiple
 
 `property` can be `translate`, `scale`, `rotate`, or `opacity`. `frequency` is the number of cycles over the track duration; `phase` is the cycle phase, in the range from 0 to 1. The wave is active only within the track's time range. The transform is cut back to zero at the track boundary, so choose `frequency` and `phase` with that boundary in mind.
 
+### Physics Fall
+
+```json
+{
+	"type": "physics_fall",
+	"duration": 80,
+	"stagger": 30,
+	"gravity": 0.055,
+	"initial_velocity": 0,
+	"height": 18,
+	"drift": [0.22, 0, 0.08],
+	"spin": [4, 7, 12],
+	"ground": 0,
+	"materialize": {
+		"duration": 12,
+		"from_scale": 0.15,
+		"to_scale": 1,
+		"from_opacity": 0,
+		"to_opacity": 1
+	}
+}
+```
+
+Characters materialize at `height`, accelerate toward `ground`, and keep their horizontal drift and spin during the fall. Position and rotation stop at impact; the character does not bounce.
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `gravity` | Number | `0.08` | Downward acceleration in font units per tick squared; must be greater than 0 |
+| `initial_velocity` | Number | `0` | Initial downward velocity in font units per tick; negative values move upward first |
+| `height` | Number | `18` | Starting Y offset above `ground` |
+| `drift` | `[x, y, z]` | `[0, 0, 0]` | X and Z are horizontal velocities; Y is added to the initial vertical velocity |
+| `spin` | `[x, y, z]` | `[0, 0, 0]` | Rotation speed in degrees per tick |
+| `ground` | Number | `0` | Y offset where the character stops |
+| `materialize` | Object | See below | Materialization timing, scale, and opacity |
+
+`materialize` defaults to a 10-tick fade from scale `0.2` and opacity `0` to scale `1` and opacity `1`. Its fields are `duration`, `from_scale`, `to_scale`, `from_opacity`, and `to_opacity`. Set the track `duration` long enough to cover materialization and the fall.
+
 ### Easing Functions
 
 The following identifiers are supported:
@@ -217,7 +286,7 @@ Presets are automatically updated when resources are reloaded. A parsing failure
 ./gradlew test
 ```
 
-Tests cover JSON parsing, timelines, character ordering, looping, ping-pong playback, track composition, waves, and the endpoints of all easing functions.
+Tests cover JSON parsing, timelines, character ordering, looping, ping-pong playback, track composition, waves, physics fall, preset validation, loop boundaries, and the endpoints of all easing functions.
 
 ## License
 

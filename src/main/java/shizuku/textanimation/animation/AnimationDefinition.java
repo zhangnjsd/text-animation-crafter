@@ -131,8 +131,66 @@ public record AnimationDefinition(
 				float phase = alpha(number(object, "phase", 0.0F), path + ".phase");
 				yield new WaveTrack(start, duration, stagger, order, easing, property, amplitude, frequency, phase);
 			}
+			case "physics_fall" -> parsePhysicsFall(object, path, start, duration, stagger, order, easing);
 			default -> throw new IllegalArgumentException(path + " has unknown type: " + typeId);
 		};
+	}
+
+	private static PhysicsFallTrack parsePhysicsFall(
+		JsonObject object,
+		String path,
+		float start,
+		float duration,
+		float stagger,
+		AnimationOrder order,
+		Easing easing
+	) {
+		float gravity = number(object, "gravity", 0.08F);
+		positive(gravity, path + ".gravity");
+		float initialVelocity = number(object, "initial_velocity", 0.0F);
+		float height = number(object, "height", 18.0F);
+		Vector drift = vector(object, "drift", Vector.ZERO, false);
+		Vector spin = vector(object, "spin", Vector.ZERO, false);
+		float ground = number(object, "ground", 0.0F);
+		PhysicsFallTrack.Materialize materialize = materialize(object, path, duration);
+		PhysicsFallTrack track = new PhysicsFallTrack(start, duration, stagger, order, easing, gravity, initialVelocity, height, drift, spin, ground, materialize);
+		float requiredDuration = materialize.duration() + track.impactTime();
+		if (duration + 0.001F < requiredDuration) {
+			throw new IllegalArgumentException(path + ".duration must cover materialize and fall time; required at least " + requiredDuration + " ticks");
+		}
+		return track;
+	}
+
+	private static PhysicsFallTrack.Materialize materialize(JsonObject object, String path, float trackDuration) {
+		JsonElement element = object.has("materialize") ? object.get("materialize") : null;
+		float duration = Math.min(10.0F, trackDuration);
+		float fromScale = 0.2F;
+		float toScale = 1.0F;
+		float fromOpacity = 0.0F;
+		float toOpacity = 1.0F;
+		if (element != null && !element.isJsonNull()) {
+			if (!element.isJsonObject()) {
+				throw new IllegalArgumentException(path + ".materialize must be an object");
+			}
+			JsonObject materialize = element.getAsJsonObject();
+			duration = number(materialize, "duration", duration);
+			fromScale = number(materialize, "from_scale", fromScale);
+			toScale = number(materialize, "to_scale", toScale);
+			fromOpacity = number(materialize, "from_opacity", fromOpacity);
+			toOpacity = number(materialize, "to_opacity", toOpacity);
+		}
+		if (!Float.isFinite(duration) || duration < 0.0F || duration > trackDuration) {
+			throw new IllegalArgumentException(path + ".materialize.duration must be between 0 and the track duration");
+		}
+		nonNegative(fromScale, path + ".materialize.from_scale");
+		positive(toScale, path + ".materialize.to_scale");
+		return new PhysicsFallTrack.Materialize(
+			duration,
+			fromScale,
+			toScale,
+			alpha(fromOpacity, path + ".materialize.from_opacity"),
+			alpha(toOpacity, path + ".materialize.to_opacity")
+		);
 	}
 
 	private static Vector vector(JsonObject object, String key, Vector defaultValue, boolean allowScalar) {
@@ -168,6 +226,12 @@ public record AnimationDefinition(
 	private static void positive(float value, String path) {
 		if (!Float.isFinite(value) || value <= 0.0F) {
 			throw new IllegalArgumentException(path + " must be a positive finite number");
+		}
+	}
+
+	private static void nonNegative(float value, String path) {
+		if (!Float.isFinite(value) || value < 0.0F) {
+			throw new IllegalArgumentException(path + " must be a non-negative finite number");
 		}
 	}
 
@@ -226,7 +290,7 @@ public record AnimationDefinition(
 		return element.getAsBoolean();
 	}
 
-	public sealed interface Track permits FadeTrack, TranslateTrack, ScaleTrack, RotateTrack, WaveTrack {
+	public sealed interface Track permits FadeTrack, TranslateTrack, ScaleTrack, RotateTrack, WaveTrack, PhysicsFallTrack {
 		TrackType type();
 
 		float start();
@@ -249,7 +313,8 @@ public record AnimationDefinition(
 		TRANSLATE,
 		SCALE,
 		ROTATE,
-		WAVE
+		WAVE,
+		PHYSICS_FALL
 	}
 
 	public enum WaveProperty {

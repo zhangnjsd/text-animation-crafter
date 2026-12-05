@@ -1,27 +1,37 @@
 {
 	"version": 1,
-	"duration": 80,
+	"duration": 160,
 	"loop": true,
 	"tracks": [
 		{
 			"type": "fade",
 			"start": 0,
-			"duration": 5,
-			"stagger": 2,
+			"duration": 20,
+			"stagger": 40,
 			"order": "forward",
-			"easing": "out_cubic",
+			"easing": "in_out_sine",
 			"from": 0,
 			"to": 1
 		},
 		{
 			"type": "translate",
 			"start": 0,
-			"duration": 5,
-			"stagger": 2,
+			"duration": 20,
+			"stagger": 40,
 			"order": "forward",
 			"easing": "out_cubic",
-			"from": [0, 2, 0],
+			"from": [0, 3, 0],
 			"to": [0, 0, 0]
+		},
+		{
+			"type": "fade",
+			"start": 100,
+			"duration": 20,
+			"stagger": 40,
+			"order": "forward",
+			"easing": "in_quad",
+			"from": 1,
+			"to": 0
 		}
 	]
 }
