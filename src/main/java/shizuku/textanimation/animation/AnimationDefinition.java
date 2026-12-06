@@ -78,6 +78,15 @@ public record AnimationDefinition(
 		if (physicsTrackCount > 1) {
 			throw new IllegalArgumentException("only one physics_fall track is allowed per animation");
 		}
+		if (physicsTrackCount == 1) {
+			// The last glyph is released exactly at the end of its track, and a looping timeline never
+			// reaches its own duration, so one more tick is needed for that glyph to be released at all.
+			for (Track track : tracks) {
+				if (track instanceof PhysicsFallTrack physics && duration <= endOf(physics)) {
+					duration = endOf(physics) + 1.0F;
+				}
+			}
+		}
 		return new AnimationDefinition(CURRENT_VERSION, duration, delay, speed, loop, pingPong, List.copyOf(tracks));
 	}
 
@@ -104,6 +113,189 @@ public record AnimationDefinition(
 		return Math.min(elapsedAfterDelay, effectiveDuration);
 	}
 
+	/**
+	 * Combines an entrance and an exit animation into a single timeline.
+	 *
+	 * <p>The entrance plays its {@link Phase#ENTER} and {@link Phase#BOTH} tracks, then the exit
+	 * plays its {@link Phase#EXIT} and {@link Phase#BOTH} tracks. Each part starts at its own
+	 * earliest track, and the exit starts once the entrance is over plus the delay of the exit.
+	 * Glyphs are already visible when the exit begins, so an exit never materializes them again.
+	 * Only the entrance decides the delay, the speed and whether the result loops.
+	 *
+	 * <p>An entrance on its own plays every track of its definition, which is what makes a preset
+	 * loop. An exit on its own plays only its exit tracks, because the text is already on screen:
+	 * entrance tracks would hide it again at the very moment the exit begins.
+	 *
+	 * @param entrance the entrance animation, or {@code null} when none is set
+	 * @param exit the exit animation, or {@code null} when none is set
+	 * @return the combined animation, or the only definition when one side is {@code null}
+	 */
+	public static AnimationDefinition compose(AnimationDefinition entrance, AnimationDefinition exit) {
+		if (entrance == null) {
+			return exit == null ? null : exitOnly(exit);
+		}
+		if (exit == null) {
+			return entrance;
+		}
+
+		List<Track> entranceTracks = tracksOf(entrance, Phase.ENTER);
+		if (entranceTracks.isEmpty()) {
+			// A definition without a track for its own role still plays as a whole, so a preset such as
+			// physics_fall does not silently disappear when it is used on the other field.
+			entranceTracks = entrance.tracks();
+		}
+		float entranceStart = earliestStart(entranceTracks);
+		float entranceSpan = spanOf(entranceTracks) - entranceStart;
+
+		List<Track> exitTracks = tracksOf(exit, Phase.EXIT);
+		if (exitTracks.isEmpty()) {
+			exitTracks = exit.tracks();
+		}
+		float shift = entranceSpan + Math.max(0.0F, exit.delay()) - earliestStart(exitTracks);
+
+		List<Track> tracks = new ArrayList<>(entranceTracks.size() + exitTracks.size());
+		int physicsTrackCount = 0;
+		for (Track track : entranceTracks) {
+			tracks.add(withStart(track, track.start() - entranceStart, false));
+			physicsTrackCount += track instanceof PhysicsFallTrack ? 1 : 0;
+		}
+		float exitSpan = 0.0F;
+		for (Track track : exitTracks) {
+			Track shifted = withStart(track, track.start() + shift, true);
+			tracks.add(shifted);
+			exitSpan = Math.max(exitSpan, endOf(shifted));
+			physicsTrackCount += shifted instanceof PhysicsFallTrack ? 1 : 0;
+		}
+		if (physicsTrackCount > 1) {
+			throw new IllegalArgumentException("only one physics_fall track is allowed per animation");
+		}
+
+		float duration = Math.max(entranceSpan, exitSpan);
+		if (physicsTrackCount > 0) {
+			// The last glyph is released exactly at the end of its track, and a looping timeline never
+			// reaches its own duration, so one more tick is needed for that glyph to be released at all.
+			duration += 1.0F;
+		}
+		if (!(duration > 0.0F)) {
+			throw new IllegalArgumentException("the entrance and the exit animation have no track to play in their role");
+		}
+		return new AnimationDefinition(
+			CURRENT_VERSION,
+			duration,
+			entrance.delay(),
+			entrance.speed(),
+			entrance.loop(),
+			false,
+			List.copyOf(tracks)
+		);
+	}
+
+	/**
+	 * Builds the timeline of an exit that has no entrance in front of it. The text is already on
+	 * screen, so only the exit tracks play and the first of them starts the timeline.
+	 */
+	private static AnimationDefinition exitOnly(AnimationDefinition exit) {
+		List<Track> exitTracks = tracksOf(exit, Phase.EXIT);
+		if (exitTracks.isEmpty()) {
+			// A definition without an exit track still plays as a whole, so a preset such as wave
+			// keeps working on the exit field.
+			exitTracks = exit.tracks();
+		}
+		float start = earliestStart(exitTracks);
+		List<Track> tracks = new ArrayList<>(exitTracks.size());
+		int physicsTrackCount = 0;
+		float span = 0.0F;
+		for (Track track : exitTracks) {
+			Track shifted = withStart(track, track.start() - start, true);
+			tracks.add(shifted);
+			span = Math.max(span, endOf(shifted));
+			physicsTrackCount += shifted instanceof PhysicsFallTrack ? 1 : 0;
+		}
+		float duration = span;
+		if (physicsTrackCount > 0) {
+			// The last glyph is released exactly at the end of its track, and a looping timeline never
+			// reaches its own duration, so one more tick is needed for that glyph to be released at all.
+			duration += 1.0F;
+		}
+		if (!(duration > 0.0F)) {
+			throw new IllegalArgumentException("the exit animation has no track to play");
+		}
+		return new AnimationDefinition(
+			CURRENT_VERSION,
+			duration,
+			exit.delay(),
+			exit.speed(),
+			exit.loop(),
+			exit.pingPong(),
+			List.copyOf(tracks)
+		);
+	}
+
+	private static List<Track> tracksOf(AnimationDefinition definition, Phase role) {
+		List<Track> tracks = new ArrayList<>();
+		for (Track track : definition.tracks()) {
+			if (track.animationPhase().playsIn(role)) {
+				tracks.add(track);
+			}
+		}
+		return tracks;
+	}
+
+	private static float earliestStart(List<Track> tracks) {
+		float start = Float.POSITIVE_INFINITY;
+		for (Track track : tracks) {
+			start = Math.min(start, track.start());
+		}
+		return tracks.isEmpty() ? 0.0F : start;
+	}
+
+	private static float spanOf(List<Track> tracks) {
+		float end = 0.0F;
+		for (Track track : tracks) {
+			end = Math.max(end, endOf(track));
+		}
+		return end;
+	}
+
+	/** Tick at which a track is over for the glyph that starts last. */
+	private static float endOf(Track track) {
+		if (track instanceof PhysicsFallTrack physics) {
+			return physics.start() + physics.stagger() + physics.hold() + physics.detach();
+		}
+		return track.start() + track.stagger() + track.duration();
+	}
+
+	private static Track withStart(Track track, float start, boolean asExit) {
+		return switch (track) {
+			case FadeTrack fade -> new FadeTrack(
+				start, fade.duration(), fade.stagger(), fade.order(), fade.easing(), fade.from(), fade.to(), fade.animationPhase()
+			);
+			case TranslateTrack translate -> new TranslateTrack(
+				start, translate.duration(), translate.stagger(), translate.order(), translate.easing(),
+				translate.from(), translate.to(), translate.animationPhase()
+			);
+			case ScaleTrack scale -> new ScaleTrack(
+				start, scale.duration(), scale.stagger(), scale.order(), scale.easing(),
+				scale.from(), scale.to(), scale.animationPhase()
+			);
+			case RotateTrack rotate -> new RotateTrack(
+				start, rotate.duration(), rotate.stagger(), rotate.order(), rotate.easing(),
+				rotate.from(), rotate.to(), rotate.animationPhase()
+			);
+			case WaveTrack wave -> new WaveTrack(
+				start, wave.duration(), wave.stagger(), wave.order(), wave.easing(),
+				wave.property(), wave.amplitude(), wave.frequency(), wave.phase(), wave.animationPhase()
+			);
+			case PhysicsFallTrack physics -> new PhysicsFallTrack(
+				start, physics.duration(), physics.stagger(), physics.order(), physics.easing(),
+				physics.initialVelocity(), physics.drift(), physics.spin(),
+				asExit ? PhysicsFallTrack.Materialize.IDENTITY : physics.materialize(),
+				physics.hold(), physics.detach(), physics.drop(), physics.lifetime(), physics.fade(),
+				physics.jitter(), physics.animationPhase()
+			);
+		};
+	}
+
 	private static Track parseTrack(JsonObject object, float defaultDuration, int index) {
 		String path = "tracks[" + index + "]";
 		String typeId = requiredString(object, "type").toLowerCase(Locale.ROOT);
@@ -113,27 +305,32 @@ public record AnimationDefinition(
 		float stagger = number(object, "stagger", 0.0F);
 		AnimationOrder order = AnimationOrder.fromId(string(object, "order", "forward"));
 		Easing easing = Easing.fromId(string(object, "easing", "linear"));
+		Phase animationPhase = Phase.fromId(string(object, "role", "both"));
 
 		return switch (typeId) {
 			case "fade" -> new FadeTrack(
 				start, duration, stagger, order, easing,
 				alpha(number(object, "from", 0.0F), path + ".from"),
-				alpha(number(object, "to", 1.0F), path + ".to")
+				alpha(number(object, "to", 1.0F), path + ".to"),
+				animationPhase
 			);
 			case "translate" -> new TranslateTrack(
 				start, duration, stagger, order, easing,
 				vector(object, "from", Vector.ZERO, false),
-				vector(object, "to", Vector.ZERO, false)
+				vector(object, "to", Vector.ZERO, false),
+				animationPhase
 			);
 			case "scale" -> new ScaleTrack(
 				start, duration, stagger, order, easing,
 				vector(object, "from", Vector.ONE, true),
-				vector(object, "to", Vector.ONE, true)
+				vector(object, "to", Vector.ONE, true),
+				animationPhase
 			);
 			case "rotate" -> new RotateTrack(
 				start, duration, stagger, order, easing,
 				vector(object, "from", Vector.ZERO, false),
-				vector(object, "to", Vector.ZERO, false)
+				vector(object, "to", Vector.ZERO, false),
+				animationPhase
 			);
 			case "wave" -> {
 				WaveProperty property = WaveProperty.fromId(string(object, "property", "translate"));
@@ -143,10 +340,10 @@ public record AnimationDefinition(
 				}
 				float frequency = number(object, "frequency", 1.0F);
 				positive(frequency, path + ".frequency");
-				float phase = alpha(number(object, "phase", 0.0F), path + ".phase");
-				yield new WaveTrack(start, duration, stagger, order, easing, property, amplitude, frequency, phase);
+				float wavePhase = alpha(number(object, "phase", 0.0F), path + ".phase");
+				yield new WaveTrack(start, duration, stagger, order, easing, property, amplitude, frequency, wavePhase, animationPhase);
 			}
-			case "physics_fall" -> parsePhysicsFall(object, path, start, defaultDuration, stagger, order, easing);
+			case "physics_fall" -> parsePhysicsFall(object, path, start, defaultDuration, stagger, order, easing, animationPhase);
 			default -> throw new IllegalArgumentException(path + " has unknown type: " + typeId);
 		};
 	}
@@ -158,7 +355,8 @@ public record AnimationDefinition(
 		float defaultDuration,
 		float stagger,
 		AnimationOrder order,
-		Easing easing
+		Easing easing,
+		Phase animationPhase
 	) {
 		float initialVelocity = number(object, "initial_velocity", 0.0F);
 		Vector drift = vector(object, "drift", Vector.ZERO, false);
@@ -180,6 +378,8 @@ public record AnimationDefinition(
 		}
 		float duration = number(object, "duration", Math.max(defaultDuration, stagger + hold + detach));
 		positive(duration, path + ".duration");
+		float jitter = number(object, "jitter", 1.0F);
+		nonNegative(jitter, path + ".jitter");
 		// A glyph that is shown as text must finish materializing before it is released.
 		float phaseLength = hold + detach;
 		PhysicsFallTrack.Materialize materialize = materialize(object, path, phaseLength > 0.0F ? phaseLength : duration);
@@ -197,7 +397,9 @@ public record AnimationDefinition(
 			detach,
 			drop,
 			lifetime,
-			fade
+			fade,
+			jitter,
+			animationPhase
 		);
 	}
 
@@ -354,6 +556,8 @@ public record AnimationDefinition(
 
 		Easing easing();
 
+		Phase animationPhase();
+
 		default float characterDelay(int index, int count) {
 			return stagger() * order().weight(index, count);
 		}
@@ -391,7 +595,14 @@ public record AnimationDefinition(
 	}
 
 	public record FadeTrack(
-		float start, float duration, float stagger, AnimationOrder order, Easing easing, float from, float to
+		float start,
+		float duration,
+		float stagger,
+		AnimationOrder order,
+		Easing easing,
+		float from,
+		float to,
+		Phase animationPhase
 	) implements Track {
 		@Override
 		public TrackType type() {
@@ -400,7 +611,14 @@ public record AnimationDefinition(
 	}
 
 	public record TranslateTrack(
-		float start, float duration, float stagger, AnimationOrder order, Easing easing, Vector from, Vector to
+		float start,
+		float duration,
+		float stagger,
+		AnimationOrder order,
+		Easing easing,
+		Vector from,
+		Vector to,
+		Phase animationPhase
 	) implements Track {
 		@Override
 		public TrackType type() {
@@ -409,7 +627,14 @@ public record AnimationDefinition(
 	}
 
 	public record ScaleTrack(
-		float start, float duration, float stagger, AnimationOrder order, Easing easing, Vector from, Vector to
+		float start,
+		float duration,
+		float stagger,
+		AnimationOrder order,
+		Easing easing,
+		Vector from,
+		Vector to,
+		Phase animationPhase
 	) implements Track {
 		@Override
 		public TrackType type() {
@@ -418,7 +643,14 @@ public record AnimationDefinition(
 	}
 
 	public record RotateTrack(
-		float start, float duration, float stagger, AnimationOrder order, Easing easing, Vector from, Vector to
+		float start,
+		float duration,
+		float stagger,
+		AnimationOrder order,
+		Easing easing,
+		Vector from,
+		Vector to,
+		Phase animationPhase
 	) implements Track {
 		@Override
 		public TrackType type() {
@@ -435,7 +667,8 @@ public record AnimationDefinition(
 		WaveProperty property,
 		Vector amplitude,
 		float frequency,
-		float phase
+		float phase,
+		Phase animationPhase
 	) implements Track {
 		@Override
 		public TrackType type() {

@@ -20,6 +20,7 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.jspecify.annotations.NonNull;
 
 import shizuku.textanimation.TextAnimationCrafter;
 import shizuku.textanimation.animation.TextAnimationAccessor;
@@ -32,13 +33,26 @@ public abstract class TextDisplayMixin extends Entity implements TextAnimationAc
 	}
 
 	@Unique
-	private static final EntityDataAccessor<String> TEXT_ANIMATION_CRAFTER$ANIMATION_DATA = SynchedEntityData.defineId(
+	// The vanilla STRING serializer's generic type lacks its non-null type argument annotation.
+	@SuppressWarnings("null")
+	private static final @NonNull EntityDataAccessor<@NonNull String> TEXT_ANIMATION_CRAFTER$ANIMATION_DATA = SynchedEntityData.defineId(
 		Display.TextDisplay.class,
 		EntityDataSerializers.STRING
 	);
 
 	@Unique
-	private static final String TEXT_ANIMATION_CRAFTER$TAG = "text_animation";
+	// The vanilla STRING serializer's generic type lacks its non-null type argument annotation.
+	@SuppressWarnings("null")
+	private static final @NonNull EntityDataAccessor<@NonNull String> TEXT_ANIMATION_CRAFTER$EXIT_ANIMATION_DATA = SynchedEntityData.defineId(
+		Display.TextDisplay.class,
+		EntityDataSerializers.STRING
+	);
+
+	@Unique
+	private static final @NonNull String TEXT_ANIMATION_CRAFTER$TAG = "text_animation";
+
+	@Unique
+	private static final @NonNull String TEXT_ANIMATION_CRAFTER$EXIT_TAG = "text_animation_exit";
 
 	@Unique
 	private final TextAnimationPlayback textAnimationCrafter$playback = new TextAnimationPlayback();
@@ -47,7 +61,7 @@ public abstract class TextDisplayMixin extends Entity implements TextAnimationAc
 	private Object textAnimationCrafter$clientState;
 
 	@Override
-	public String textAnimationCrafter$getAnimationData() {
+	public @NonNull String textAnimationCrafter$getAnimationData() {
 		return this.entityData.get(TEXT_ANIMATION_CRAFTER$ANIMATION_DATA);
 	}
 
@@ -57,8 +71,21 @@ public abstract class TextDisplayMixin extends Entity implements TextAnimationAc
 	}
 
 	@Override
+	public @NonNull String textAnimationCrafter$getExitAnimationData() {
+		return this.entityData.get(TEXT_ANIMATION_CRAFTER$EXIT_ANIMATION_DATA);
+	}
+
+	@Override
+	public void textAnimationCrafter$setExitAnimationData(String data) {
+		this.entityData.set(TEXT_ANIMATION_CRAFTER$EXIT_ANIMATION_DATA, data == null ? "" : data);
+	}
+
+	@Override
 	public TextAnimationPlayback textAnimationCrafter$getPlayback() {
-		this.textAnimationCrafter$playback.update(this.textAnimationCrafter$getAnimationData());
+		this.textAnimationCrafter$playback.update(
+			this.textAnimationCrafter$getAnimationData(),
+			this.textAnimationCrafter$getExitAnimationData()
+		);
 		return this.textAnimationCrafter$playback;
 	}
 
@@ -75,11 +102,13 @@ public abstract class TextDisplayMixin extends Entity implements TextAnimationAc
 	@Inject(method = "defineSynchedData", at = @At("TAIL"))
 	private void textAnimationCrafter$defineAnimationData(SynchedEntityData.Builder data, CallbackInfo callbackInfo) {
 		data.define(TEXT_ANIMATION_CRAFTER$ANIMATION_DATA, "");
+		data.define(TEXT_ANIMATION_CRAFTER$EXIT_ANIMATION_DATA, "");
 	}
 
 	@Inject(method = "readAdditionalSaveData", at = @At("TAIL"))
 	private void textAnimationCrafter$readAnimationData(ValueInput input, CallbackInfo callbackInfo) {
 		this.textAnimationCrafter$setAnimationData(input.getStringOr(TEXT_ANIMATION_CRAFTER$TAG, ""));
+		this.textAnimationCrafter$setExitAnimationData(input.getStringOr(TEXT_ANIMATION_CRAFTER$EXIT_TAG, ""));
 		this.textAnimationCrafter$readLegacyJsonText(input);
 	}
 
@@ -105,5 +134,6 @@ public abstract class TextDisplayMixin extends Entity implements TextAnimationAc
 	@Inject(method = "addAdditionalSaveData", at = @At("TAIL"))
 	private void textAnimationCrafter$writeAnimationData(ValueOutput output, CallbackInfo callbackInfo) {
 		output.putString(TEXT_ANIMATION_CRAFTER$TAG, this.textAnimationCrafter$getAnimationData());
+		output.putString(TEXT_ANIMATION_CRAFTER$EXIT_TAG, this.textAnimationCrafter$getExitAnimationData());
 	}
 }

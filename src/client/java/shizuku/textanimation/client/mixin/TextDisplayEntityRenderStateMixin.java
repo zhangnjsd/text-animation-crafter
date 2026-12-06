@@ -47,9 +47,10 @@ public abstract class TextDisplayEntityRenderStateMixin implements AnimatedTextR
 	@Override
 	public float textAnimationCrafter$elapsedTicks() {
 		Minecraft minecraft = Minecraft.getInstance();
-		if (this.textAnimationCrafter$playback == null || minecraft.level == null) {
+		var level = minecraft.level;
+		if (this.textAnimationCrafter$playback == null || level == null) {
 			return 0.0F;
 		}
-		return this.textAnimationCrafter$playback.elapsedTicks(minecraft.level.getGameTime(), this.textAnimationCrafter$partialTick);
+		return this.textAnimationCrafter$playback.elapsedTicks(level.getGameTime(), this.textAnimationCrafter$partialTick);
 	}
 }

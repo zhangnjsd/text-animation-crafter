@@ -5,6 +5,7 @@
 	"tracks": [
 		{
 			"type": "physics_fall",
+			"role": "exit",
 			"start": 0,
 			"stagger": 10,
 			"order": "forward",

@@ -159,11 +159,35 @@ public class AnimationDefinitionTest {
 	}
 
 	@Test
+	public void parsesTrackRoles() {
+		AnimationDefinition definition = AnimationDefinition.parse("""
+			{
+				"duration": 30,
+				"tracks": [
+					{"type": "fade", "role": "enter"},
+					{"type": "fade", "role": "out"},
+					{"type": "fade"}
+				]
+			}
+			""");
+
+		assertEquals(Phase.ENTER, definition.tracks().get(0).animationPhase());
+		assertEquals(Phase.EXIT, definition.tracks().get(1).animationPhase());
+		assertEquals(Phase.BOTH, definition.tracks().get(2).animationPhase());
+		assertTrue(Phase.ENTER.playsIn(Phase.ENTER));
+		assertFalse(Phase.ENTER.playsIn(Phase.EXIT));
+		assertTrue(Phase.BOTH.playsIn(Phase.EXIT));
+		assertThrows(IllegalArgumentException.class, () -> AnimationDefinition.parse("""
+			{"duration": 10, "tracks": [{"type": "fade", "role": "sideways"}]}
+			"""));
+	}
+
+	@Test
 	public void playbackPersistsAcrossRenderStateFrames() {
 		TextAnimationPlayback playback = new TextAnimationPlayback();
 		playback.update("""
 			{"duration": 20, "loop": true, "tracks": [{"type": "fade"}]}
-			""");
+			""", "");
 
 		assertTrue(playback.getDefinition().isPresent());
 		assertEquals(0.0F, playback.elapsedTicks(100, 0.5F), 0.0001F);
@@ -176,7 +200,7 @@ public class AnimationDefinitionTest {
 		TextAnimationPlayback playback = new TextAnimationPlayback();
 		playback.update("""
 			{"duration": 20, "tracks": [{"type": "fade"}]}
-			""");
+			""", "");
 		playback.getDefinition();
 
 		assertEquals(0.0F, playback.elapsedTicks(100, 0.9F), 0.0001F);
@@ -188,14 +212,14 @@ public class AnimationDefinitionTest {
 		TextAnimationPlayback playback = new TextAnimationPlayback();
 		playback.update("""
 			{"duration": 20, "tracks": [{"type": "fade"}]}
-			""");
+			""", "");
 		playback.getDefinition();
 		assertEquals(0.0F, playback.elapsedTicks(100, 0.0F), 0.0001F);
 		assertEquals(5.0F, playback.elapsedTicks(105, 0.0F), 0.0001F);
 
 		playback.update("""
 			{"duration": 20, "tracks": [{"type": "translate", "from": [0, 1, 0], "to": [0, 0, 0]}]}
-			""");
+			""", "");
 		playback.getDefinition();
 		assertEquals(0.0F, playback.elapsedTicks(105, 0.0F), 0.0001F);
 	}
@@ -236,7 +260,7 @@ public class AnimationDefinitionTest {
 		TextAnimationProfiles.replaceProfiles(Map.of(profileId, first));
 
 		TextAnimationPlayback playback = new TextAnimationPlayback();
-		playback.update("test:playback_reload");
+		playback.update("test:playback_reload", "");
 		assertTrue(playback.getDefinition().isPresent());
 		assertEquals(0.0F, playback.elapsedTicks(100, 0.0F), 0.0001F);
 		assertEquals(5.0F, playback.elapsedTicks(105, 0.0F), 0.0001F);

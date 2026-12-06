@@ -27,7 +27,7 @@ public final class AnimationEvaluator {
 				case ScaleTrack scale -> applyScale(transform, scale, time, index, count);
 				case RotateTrack rotate -> applyRotate(transform, rotate, time, index, count);
 				case WaveTrack wave -> applyWave(transform, wave, time, index, count);
-				case PhysicsFallTrack physicsFall -> {
+				case PhysicsFallTrack _ -> {
 					// Falling glyphs are real item entities; the display itself draws nothing for them.
 				}
 			}

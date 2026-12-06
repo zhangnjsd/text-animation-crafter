@@ -1,6 +1,6 @@
 # Text Animation Crafter
 
-English | [简体中文](./README_CN.md)
+English | [简体中文](./README_zh.md)
 
 Adds data-driven, per-character animations to Minecraft's `text_display` entities. Animations are rendered on the client, with definitions synchronized with and saved to the entity's NBT. No changes to the vanilla display entity source are required.
 
@@ -45,6 +45,12 @@ Set a built-in preset on the nearest display entity:
 /data merge entity @e[type=text_display,limit=1,sort=nearest] {text_animation:"fade_up"}
 ```
 
+`text_animation` is the entrance. Set `text_animation_exit` as well to play a different effect afterwards:
+
+```mcfunction
+/data merge entity @e[type=text_display,limit=1,sort=nearest] {text_animation:"pop",text_animation_exit:"physics_fall"}
+```
+
 Available presets:
 
 | Preset | Effect |
@@ -64,7 +70,7 @@ Looping built-in presets use fixed loop lengths, include boundary fades where ne
 Clear the animation:
 
 ```mcfunction
-/data merge entity @e[type=text_display,limit=1,sort=nearest] {text_animation:""}
+/data merge entity @e[type=text_display,limit=1,sort=nearest] {text_animation:"",text_animation_exit:""}
 ```
 
 ## Inline Entity Definitions
@@ -75,9 +81,40 @@ If `text_animation` is a JSON string beginning with `{`, it is parsed directly a
 /data merge entity @e[type=text_display,limit=1,sort=nearest] {text_animation:'{"version":1,"duration":120,"loop":true,"tracks":[{"type":"fade","duration":20,"stagger":40,"from":0,"to":1,"easing":"out_cubic"}]}'}
 ```
 
+`text_animation_exit` accepts the same preset IDs and inline JSON.
+
+## Entrance and Exit Animations
+
+`text_animation` and `text_animation_exit` are two independent definitions that are merged into one timeline, so the entrance and the exit can use different effects. The rules:
+
+- Every track has an optional `role` field: `enter` (alias `in`), `exit` (alias `out`), or `both` (default). A track with role `enter` plays only in `text_animation`, a track with role `exit` plays only in `text_animation_exit`, and a track with role `both` plays in both.
+- The entrance starts with its first `enter` or `both` track. The exit starts when the entrance has finished, plus the `delay` of the exit definition.
+- The merged timeline takes `delay`, `speed`, and `loop` from the entrance. The `speed`, `loop`, and `ping_pong` of the exit definition are ignored, and a merged timeline never plays back and forth.
+- The exit plays on top of the state the entrance left behind. An entrance track that ends away from the resting position, such as a `translate` to `[0, 5, 0]`, keeps the text there while the exit runs.
+- The exit always starts from the visible resting text: the entrance part of a merged timeline ends before the exit part begins, and an exit never materializes the glyphs again.
+- Only one `physics_fall` track may exist across both definitions, so two definitions that both contain one cannot be combined. The track belongs to the exit, where the glyphs are already visible, so its `materialize` is ignored there.
+- When both fields are set, a track whose role does not match its field is dropped. An entrance on its own plays every track of its definition, which is what makes a preset loop. An exit on its own plays only its `exit` and `both` tracks, because the text is already on screen and entrance tracks would hide it again at the moment the exit begins. An exit on its own uses its own `delay`, `speed`, `loop`, and `ping_pong`.
+- A definition that has no track for the role it is used in plays all of its tracks anyway, so `text_animation: physics_fall` still drops the characters even when an exit is set, and `text_animation_exit: wave` still waves. Write your own definition when you want a role to stay silent instead.
+- A merged timeline that contains a `physics_fall` track runs one tick longer than the last release, so a looping timeline still releases its last character.
+- `wave` has no exit effect: as `text_animation_exit` it waves and leaves the text visible. `physics_fall` as `text_animation` drops the characters and makes `text_animation_exit` inert, so put it in `text_animation_exit`, usually behind an entrance preset.
+
+Built-in presets label their tracks, so the same preset can serve as an entrance, as an exit, or as a whole loop:
+
+| Preset | Entrance tracks | Exit tracks |
+| --- | --- | --- |
+| `fade_up` | Fade in and float up | Fade out |
+| `fade_out` | Fade in | Fade out |
+| `typewriter` | Reveal one by one | Fade out |
+| `pop` | Pop in | Fade out |
+| `spiral` | Fade in and scale | Fade out; rotate and wave play in both roles |
+| `wave` | Wave | Wave, and the text stays visible |
+| `physics_fall` | None; used alone it drops the characters | Drop each character as an item entity |
+
+To use only part of a preset, copy its JSON into an inline definition and keep the tracks you want.
+
 ## Command Block Test Setup
 
-Use one pulse command block followed by seven chain command blocks. All chain blocks should face the same direction and be set to **Always Active**.
+Use one pulse command block followed by eight chain command blocks. All chain blocks should face the same direction and be set to **Always Active**.
 
 Pulse command block:
 
@@ -94,8 +131,11 @@ Pulse command block:
 | 5 | `/summon text_display ~ ~2 ~ {text:{text:"Pop",color:"yellow"},billboard:"center",alignment:"center",see_through:true,text_opacity:255,background:0,default_background:0b,text_animation:"pop",Tags:["tac_test"]}` |
 | 6 | `/summon text_display ~ ~2 ~ {text:{text:"Spiral",color:"light_purple"},billboard:"center",alignment:"center",see_through:true,text_opacity:255,background:0,default_background:0b,text_animation:"spiral",Tags:["tac_test"]}` |
 | 7 | `/summon text_display ~ ~2 ~ {text:{text:"Physics Fall",color:"white"},billboard:"center",alignment:"center",see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"physics_fall",Tags:["tac_test"]}` |
+| 8 | `/summon text_display ~ ~2 ~ {text:{text:"Pop Then Fall",color:"gold"},billboard:"center",alignment:"center",see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"pop",text_animation_exit:"physics_fall",Tags:["tac_test"]}` |
 
 The test commands disable display backgrounds so brightness changes caused by moving text over a background are easier to spot. The physics-fall example disables `see_through` so blocks occlude the falling characters.
+
+For a full set that covers every feature — all presets, entrance and exit pairs, inline definitions, every track type, easing, order, timing option and physics-fall parameter — see [docs/command-block-test-sets.md](docs/command-block-test-sets.md) ([简体中文](docs/command-block-test-sets_zh.md)). That file holds twelve sets of 95 chain commands, and `CommandBlockSetsTest` checks every command in it.
 
 ## Data Format
 
@@ -121,6 +161,7 @@ All tracks share these fields:
 | `stagger` | Number | `0` | Total delay from the first character to the last |
 | `order` | String | `forward` | Character playback order |
 | `easing` | String | `linear` | Easing function |
+| `role` | String | `both` | `enter` (alias `in`), `exit` (alias `out`), or `both`; see [Entrance and Exit Animations](#entrance-and-exit-animations) |
 
 Available `order` values:
 
@@ -131,6 +172,8 @@ Available `order` values:
 - `random`: stable random ordering generated from character indices
 
 Character delay is calculated as `stagger × orderWeight`. `stagger` is the delay difference between the first and last characters in the text, not the number of ticks added for each character.
+
+Inside one entrance, translate, scale and rotate tracks must use the same `stagger` and `order` as the fade-in track. Otherwise the fade-in makes a character visible while another track still sits at its start value, and the character lingers in a shrunken or shifted pose. Every built-in preset follows this rule.
 
 ### Opacity
 
@@ -219,6 +262,7 @@ The three components are angles in degrees around the X, Y, and Z axes. Multiple
 	"initial_velocity": 0,
 	"drift": [0.03, 0, 0.01],
 	"spin": [10, 0, 0],
+	"jitter": 1,
 	"materialize": {
 		"duration": 6,
 		"from_scale": 0.4,
@@ -231,7 +275,9 @@ The three components are angles in degrees around the X, Y, and Z axes. Multiple
 
 Every grapheme cluster goes through four phases: it materializes as text, stays in place for `hold` ticks, comes loose over `detach` ticks, and is then released as a real item entity. Gravity, block collision, and landing come from vanilla, so a glyph settles flat on the first block it hits; the vertical bounce of vanilla item entities is suppressed. The round item shadow is removed, because a flat glyph does not cast one.
 
-The item entity keeps the pose the text had at the moment of release, including the tilt of the detach phase, so there is no jump between the two. The glyph is drawn as text until the entity really exists, which hides the one tick the spawn takes. Glyphs spawn one by one from the positions the text occupies and are removed after `lifetime` ticks on the ground, followed by a `fade` of the same length in ticks.
+The item entity keeps the pose the text had at the moment of release, including the tilt of the detach phase and the rotation and scale of any other track that is still playing, so there is no jump between the two. The glyph is drawn as text until the entity really exists, which hides the one tick the spawn takes. Glyphs spawn one by one from the positions the text occupies and are removed after `lifetime` ticks on the ground, followed by a `fade` of the same length in ticks. A spawn request from an earlier loop of the timeline is dropped, so a looping animation never loses a character to a stale request.
+
+On release every glyph draws its own random push and tumble rate, so glyphs that leave the text in the same tick do not travel as one rigid block. `jitter` scales both: at `1` a glyph gets up to 0.02 blocks per tick of horizontal speed in a random direction and up to 3 degrees per tick of extra tumble per axis, and `0` restores the identical motion of the shared `drift` and `spin`. The disturbance is drawn once per release, so a glyph keeps its own motion for the whole fall.
 
 When a glyph comes to rest, the blocks under its footprint are measured with five samples across its width and three across its depth. Only a surface level with the glyph counts as support, so a lower step beside the block does not hold it up, and a sample that starts inside a taller neighbouring block counts as held. A glyph tips when its centre hangs over an edge, when more than one of the five samples along its centre line hangs over, or when fewer than half of all samples are supported. Such a glyph rolls towards the unsupported side, slides off the block, and drops beside it to the surface below, where it is measured again. Glyphs that are held stay where they landed and are measured again every ten ticks.
 
@@ -247,6 +293,7 @@ Because the falling characters are client-side entities, they do not persist in 
 | `initial_velocity` | Number | `0` | Initial vertical speed in blocks per tick; positive values push the glyph upward first. Ignored when `drop` solves the fall |
 | `drift` | `[x, y, z]` | `[0, 0, 0]` | Initial horizontal velocity in blocks per tick; Y is added to the vertical velocity |
 | `spin` | `[x, y, z]` | `[0, 0, 0]` | Tumble speed in degrees per tick while falling; fades out as the glyph settles flat |
+| `jitter` | Number | `1` | Strength of the random disturbance drawn per glyph on release; `0` turns it off, larger values widen the scatter |
 | `materialize` | Object | See below | Materialization timing, scale, and opacity |
 
 `materialize` defaults to a fade from scale `0.2` and opacity `0` to scale `1` and opacity `1`, at most 10 ticks long and never longer than `hold + detach`. Its fields are `duration`, `from_scale`, `to_scale`, `from_opacity`, and `to_opacity`. The track `duration` defaults to `stagger + hold + detach`. The legacy `gravity`, `height`, and `ground` keys are still accepted and ignored, because the item entity now owns the fall.

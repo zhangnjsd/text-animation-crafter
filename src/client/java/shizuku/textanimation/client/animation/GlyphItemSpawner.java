@@ -1,11 +1,13 @@
 package shizuku.textanimation.client.animation;
 
+import java.util.Objects;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -14,6 +16,9 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
+
+import shizuku.textanimation.animation.AnimationDefinition.Vector;
+import shizuku.textanimation.animation.GlyphJitter;
 
 /**
  * Creates and retires the client-only item entities that carry falling glyphs. Spawns are queued
@@ -36,6 +41,7 @@ public final class GlyphItemSpawner {
 		GlyphItemInfo info,
 		GlyphSpawnTracker tracker,
 		int glyphIndex,
+		int generation,
 		double x,
 		double y,
 		double z,
@@ -43,7 +49,7 @@ public final class GlyphItemSpawner {
 		double velocityY,
 		double velocityZ
 	) {
-		TASKS.add(() -> spawn(info, tracker, glyphIndex, x, y, z, velocityX, velocityY, velocityZ));
+		TASKS.add(() -> spawn(info, tracker, glyphIndex, generation, x, y, z, velocityX, velocityY, velocityZ));
 	}
 
 	public static void enqueueDiscardGroup(int groupId) {
@@ -73,6 +79,7 @@ public final class GlyphItemSpawner {
 		GlyphItemInfo info,
 		GlyphSpawnTracker tracker,
 		int glyphIndex,
+		int generation,
 		double x,
 		double y,
 		double z,
@@ -80,6 +87,11 @@ public final class GlyphItemSpawner {
 		double velocityY,
 		double velocityZ
 	) {
+		if (tracker.generation() != generation) {
+			// The timeline started over while this spawn waited for the client tick. The current cycle
+			// releases the glyph again on its own, so this stale request is dropped.
+			return;
+		}
 		ClientLevel level = Minecraft.getInstance().level;
 		if (level == null) {
 			// Let the display keep drawing the glyph as text and try again next frame.
@@ -94,9 +106,23 @@ public final class GlyphItemSpawner {
 			return;
 		}
 
+		// Every glyph gets its own small push and tumble rate, so a row of glyphs released in the
+		// same tick does not travel as one rigid block.
+		RandomSource random = level.getRandom();
+		float jitter = info.track().jitter();
+		Vector push = GlyphJitter.velocity(jitter, random.nextDouble() * Math.PI * 2.0, random.nextDouble());
+		info.setSpinJitter(Objects.requireNonNull(GlyphJitter.spin(
+			jitter,
+			random.nextDouble() * 2.0 - 1.0,
+			random.nextDouble() * 2.0 - 1.0,
+			random.nextDouble() * 2.0 - 1.0
+		)));
+		double horizontalX = velocityX + push.x();
+		double horizontalZ = velocityZ + push.z();
+
 		double initialDownwardVelocity = -velocityY;
 		if (info.track().drop() > 0.0F) {
-			Double solved = solveDropVelocity(level, x, y, z, velocityX, velocityZ, info.track().drop());
+			Double solved = solveDropVelocity(level, x, y, z, horizontalX, horizontalZ, info.track().drop());
 			if (solved != null) {
 				initialDownwardVelocity = solved;
 			}
@@ -108,12 +134,13 @@ public final class GlyphItemSpawner {
 			y,
 			z,
 			new ItemStack(Items.STONE),
-			velocityX,
+			horizontalX,
 			-initialDownwardVelocity,
-			velocityZ
+			horizontalZ
 		);
 		entity.setId(nextEntityId--);
-		if (nextEntityId >= 0) {
+		if (nextEntityId < Integer.MIN_VALUE + 1024) {
+			// Keep the client-only ids clear of the ids the server assigns.
 			nextEntityId = -1;
 		}
 		entity.setUnlimitedLifetime();
@@ -126,9 +153,9 @@ public final class GlyphItemSpawner {
 			entity.setPos(x, spawnY, z);
 		}
 		if (spawnY != y && info.track().drop() > 0.0F) {
-			Double solved = solveDropVelocity(level, x, spawnY, z, velocityX, velocityZ, info.track().drop());
+			Double solved = solveDropVelocity(level, x, spawnY, z, horizontalX, horizontalZ, info.track().drop());
 			if (solved != null) {
-				entity.setDeltaMovement(velocityX, -solved, velocityZ);
+				entity.setDeltaMovement(horizontalX, -solved, horizontalZ);
 			}
 		}
 

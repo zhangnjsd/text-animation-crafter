@@ -4,12 +4,16 @@ import java.text.BreakIterator;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Optional;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
+import org.jspecify.annotations.NonNull;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -24,6 +28,7 @@ import net.minecraft.world.phys.Vec3;
 
 import shizuku.textanimation.animation.AnimationDefinition;
 import shizuku.textanimation.animation.AnimationEvaluator;
+import shizuku.textanimation.animation.GlyphOrientation;
 import shizuku.textanimation.animation.GlyphTransform;
 import shizuku.textanimation.animation.PhysicsFallTrack;
 
@@ -38,24 +43,25 @@ public final class AnimatedTextRenderer {
 	}
 
 	public static boolean submit(
-		TextDisplayEntityRenderState state,
+		@NonNull TextDisplayEntityRenderState state,
 		PoseStack poseStack,
-		SubmitNodeCollector submitNodeCollector,
+		@NonNull SubmitNodeCollector submitNodeCollector,
 		int lightCoords,
 		float interpolationProgress
 	) {
 		AnimatedTextRenderState animatedState = (AnimatedTextRenderState)state;
 		Optional<AnimationDefinition> definition = animatedState.textAnimationCrafter$getDefinition();
-		if (definition.isEmpty() || state.textRenderState == null || state.cachedInfo == null) {
+		Display.TextDisplay.TextRenderState renderState = state.textRenderState;
+		Display.TextDisplay.CachedInfo cachedInfo = state.cachedInfo;
+		if (definition.isEmpty() || renderState == null || cachedInfo == null) {
 			return false;
 		}
 
 		Minecraft minecraft = Minecraft.getInstance();
 		Font font = minecraft.font;
-		Display.TextDisplay.TextRenderState renderState = state.textRenderState;
 		byte flags = renderState.flags();
 		boolean seeThrough = (flags & 2) != 0;
-		Font.DisplayMode displayMode = seeThrough ? Font.DisplayMode.SEE_THROUGH : Font.DisplayMode.POLYGON_OFFSET;
+		Font.@NonNull DisplayMode displayMode = seeThrough ? Font.DisplayMode.SEE_THROUGH : Font.DisplayMode.POLYGON_OFFSET;
 		boolean useDefaultBackground = (flags & 4) != 0;
 		boolean shadow = (flags & 1) != 0;
 		Display.TextDisplay.Align alignment = Display.TextDisplay.getAlign(flags);
@@ -71,7 +77,6 @@ public final class AnimatedTextRenderer {
 		Matrix4f pose = poseStack.last().pose();
 		pose.rotate((float)Math.PI, 0.0F, 1.0F, 0.0F);
 		pose.scale(-0.025F, -0.025F, -0.025F);
-		Display.TextDisplay.CachedInfo cachedInfo = state.cachedInfo;
 		int width = cachedInfo.width();
 		int height = cachedInfo.lines().size() * 10 - 1;
 		pose.translate(1.0F - width / 2.0F, -height, 0.0F);
@@ -129,15 +134,8 @@ public final class AnimatedTextRenderer {
 					continue;
 				}
 
-				Matrix4f localPose = new Matrix4f()
-					.translate(centerX + transform.offsetX(), centerY + transform.offsetY(), transform.offsetZ())
-					.rotateX((float)Math.toRadians(transform.rotationX()))
-					.rotateY((float)Math.toRadians(transform.rotationY()))
-					.rotateZ((float)Math.toRadians(transform.rotationZ()))
-					.scale(transform.scaleX(), transform.scaleY(), transform.scaleZ())
-					.translate(-centerX, -centerY, 0.0F);
 				poseStack.pushPose();
-				poseStack.mulPose(localPose);
+				poseStack.mulPose(Objects.requireNonNull(trackPose(transform, centerX, centerY)));
 				int color = ((int)((textOpacity & 0xFF) * opacity) << 24) | 0xFFFFFF;
 				submitNodeCollector.submitText(
 					poseStack, glyphX, line.y(), atom.sequence(), shadow, displayMode, lightCoords, color, 0, 0
@@ -166,9 +164,9 @@ public final class AnimatedTextRenderer {
 		Font font,
 		int baseAlpha,
 		boolean shadow,
-		Font.DisplayMode displayMode,
-		PoseStack poseStack,
-		SubmitNodeCollector submitNodeCollector,
+		Font.@NonNull DisplayMode displayMode,
+		@NonNull PoseStack poseStack,
+		@NonNull SubmitNodeCollector submitNodeCollector,
 		int lightCoords
 	) {
 		if (!(animatedState.textAnimationCrafter$getClientState() instanceof GlyphSpawnTracker tracker)) {
@@ -200,20 +198,23 @@ public final class AnimatedTextRenderer {
 			for (GlyphAtom atom : line.atoms()) {
 				int currentGlyphIndex = glyphIndex++;
 				if (line.obfuscated()) {
-					continue;
+					// Obfuscated glyphs change their advance every frame, so the line is drawn as vanilla
+					// text instead of being split into graphemes that could be handed to item entities.
+					submitNodeCollector.submitText(
+						poseStack, offset, line.y(), line.source().contents(), shadow, displayMode, lightCoords,
+						baseAlpha << 24 | 0xFFFFFF, 0, 0
+					);
+					break;
 				}
 				float appear = track.spawnTime(currentGlyphIndex, glyphCount);
-				if (animationTime < appear) {
-					continue;
-				}
-
 				float glyphX = offset + atom.x();
 				float centerX = glyphX + atom.advance() / 2.0F;
 				float pivotY = line.y();
+				GlyphTransform transform = AnimationEvaluator.evaluateAtTime(animation, animationTime, currentGlyphIndex, glyphCount);
 				if (animationTime >= track.releaseTime(currentGlyphIndex, glyphCount)) {
 					if (tracker.needsSpawn(currentGlyphIndex)
 						&& spawnGlyphItem(
-							track, atom, centerX, pivotY, baseAlpha, shadow, displayMode, tracker, currentGlyphIndex,
+							track, atom, transform, centerX, pivotY, baseAlpha, shadow, displayMode, tracker, currentGlyphIndex,
 							textPose, cameraPosition, displayScale, yawDegrees, driftX, driftZ
 						)) {
 						tracker.markPending(currentGlyphIndex);
@@ -225,17 +226,21 @@ public final class AnimatedTextRenderer {
 				}
 
 				submitHeldGlyph(
-					track, atom, currentGlyphIndex, glyphCount, animationTime, appear, glyphX, centerX, pivotY,
+					track, atom, transform, currentGlyphIndex, glyphCount, animationTime, appear, glyphX, centerX, pivotY,
 					baseAlpha, shadow, displayMode, poseStack, submitNodeCollector, lightCoords
 				);
 			}
 		}
 	}
 
-	/** Draws one grapheme as text: it materializes, waits, then tilts and sags as it comes loose. */
+	/**
+	 * Draws one grapheme as text: the other tracks move it, then it materializes, waits, and tilts
+	 * and sags as it comes loose.
+	 */
 	private static void submitHeldGlyph(
 		PhysicsFallTrack track,
 		GlyphAtom atom,
+		GlyphTransform transform,
 		int glyphIndex,
 		int glyphCount,
 		float animationTime,
@@ -245,9 +250,9 @@ public final class AnimatedTextRenderer {
 		float pivotY,
 		int baseAlpha,
 		boolean shadow,
-		Font.DisplayMode displayMode,
-		PoseStack poseStack,
-		SubmitNodeCollector submitNodeCollector,
+		Font.@NonNull DisplayMode displayMode,
+		@NonNull PoseStack poseStack,
+		@NonNull SubmitNodeCollector submitNodeCollector,
 		int lightCoords
 	) {
 		PhysicsFallTrack.Materialize materialize = track.materialize();
@@ -256,7 +261,7 @@ public final class AnimatedTextRenderer {
 			: clamp((animationTime - appear) / materialize.duration(), 0.0F, 1.0F);
 		float eased = track.easing().apply(materializeProgress);
 		float scale = lerp(materialize.fromScale(), materialize.toScale(), eased);
-		float opacity = lerp(materialize.fromOpacity(), materialize.toOpacity(), eased);
+		float opacity = lerp(materialize.fromOpacity(), materialize.toOpacity(), eased) * transform.opacity();
 		if (scale <= 0.0F || opacity <= 0.0F) {
 			return;
 		}
@@ -267,13 +272,14 @@ public final class AnimatedTextRenderer {
 		float sag = DETACH_SAG * detachProgress * detachProgress;
 		float tilt = detachTilt(detachProgress);
 
-		Matrix4f localPose = new Matrix4f()
+		Matrix4f releasePose = new Matrix4f()
 			.translate(centerX, pivotY + sag, 0.0F)
 			.rotateZ((float)Math.toRadians(tilt))
 			.scale(scale, scale, scale)
 			.translate(-centerX, -pivotY, 0.0F);
+		Matrix4fc glyphPose = Objects.requireNonNull(trackPose(transform, centerX, pivotY - GLYPH_HALF_HEIGHT));
 		poseStack.pushPose();
-		poseStack.mulPose(localPose);
+		poseStack.mulPose(Objects.requireNonNull(releasePose.mul(glyphPose)));
 		int color = ((int)(baseAlpha * opacity) << 24) | 0xFFFFFF;
 		submitNodeCollector.submitText(poseStack, glyphX, pivotY, atom.sequence(), shadow, displayMode, lightCoords, color, 0, 0);
 		poseStack.popPose();
@@ -282,32 +288,39 @@ public final class AnimatedTextRenderer {
 	private static boolean spawnGlyphItem(
 		PhysicsFallTrack track,
 		GlyphAtom atom,
+		GlyphTransform transform,
 		float centerX,
 		float pivotY,
 		int baseAlpha,
 		boolean shadow,
-		Font.DisplayMode displayMode,
+		Font.@NonNull DisplayMode displayMode,
 		GlyphSpawnTracker tracker,
 		int glyphIndex,
-		Matrix4f textPose,
-		Vec3 cameraPosition,
+		@NonNull Matrix4f textPose,
+		@NonNull Vec3 cameraPosition,
 		float displayScale,
 		float yawDegrees,
 		double driftX,
 		double driftZ
 	) {
 		float tiltRadians = (float)Math.toRadians(DETACH_TILT_DEGREES);
-		// The glyph centre swings around the bottom edge while it comes loose.
-		Vector3f center = toWorld(
-			textPose,
-			centerX + GLYPH_HALF_HEIGHT * (float)Math.sin(tiltRadians),
-			pivotY - GLYPH_HALF_HEIGHT * (float)Math.cos(tiltRadians) + DETACH_SAG,
-			0.0F,
-			cameraPosition
-		);
+		// The glyph swings around its bottom edge while it comes loose, exactly as in submitHeldGlyph.
+		Matrix4f releasePose = new Matrix4f()
+			.translate(centerX, pivotY + DETACH_SAG, 0.0F)
+			.rotateZ(tiltRadians)
+			.scale(track.materialize().toScale(), track.materialize().toScale(), track.materialize().toScale())
+			.translate(-centerX, -pivotY, 0.0F);
+		Matrix4fc trackMatrix = Objects.requireNonNull(trackPose(transform, centerX, pivotY - GLYPH_HALF_HEIGHT));
+		Vector3f local = new Vector3f(centerX, pivotY - GLYPH_HALF_HEIGHT, 0.0F);
+		Matrix4fc heldTrackPose = Objects.requireNonNull(releasePose.mul(trackMatrix));
+		heldTrackPose.transformPosition(local);
+		Vector3f center = toWorld(textPose, local.x, local.y, local.z, cameraPosition);
 		if (!isFinite(center)) {
 			return false;
 		}
+		// The entity takes over the whole pose, so the glyph keeps its orientation and scale.
+		Matrix4fc heldPose = Objects.requireNonNull(new Matrix4f(textPose).mul(releasePose).mul(trackMatrix));
+		Quaternionf initialRotation = Objects.requireNonNull(GlyphOrientation.fromHeldPose(heldPose));
 
 		GlyphItemInfo info = new GlyphItemInfo(
 			atom.sequence(),
@@ -320,13 +333,15 @@ public final class AnimatedTextRenderer {
 			displayScale,
 			tracker.groupId(),
 			tracker.ownerEntityId(),
-			DETACH_TILT_DEGREES,
+			initialRotation,
+			new AnimationDefinition.Vector(transform.scaleX(), transform.scaleY(), transform.scaleZ()),
 			track.hold() + track.detach() > 0.0F
 		);
 		GlyphItemSpawner.enqueueSpawn(
 			info,
 			tracker,
 			glyphIndex,
+			tracker.generation(),
 			center.x,
 			center.y - SPAWN_HEIGHT_OFFSET * displayScale,
 			center.z,
@@ -342,6 +357,17 @@ public final class AnimatedTextRenderer {
 		return DETACH_TILT_DEGREES * (1.0F - inverse * inverse * inverse);
 	}
 
+	/** Pose of one grapheme around its centre, as decided by the tracks of the timeline. */
+	private static Matrix4f trackPose(GlyphTransform transform, float centerX, float centerY) {
+		return new Matrix4f()
+			.translate(centerX + transform.offsetX(), centerY + transform.offsetY(), transform.offsetZ())
+			.rotateX((float)Math.toRadians(transform.rotationX()))
+			.rotateY((float)Math.toRadians(transform.rotationY()))
+			.rotateZ((float)Math.toRadians(transform.rotationZ()))
+			.scale(transform.scaleX(), transform.scaleY(), transform.scaleZ())
+			.translate(-centerX, -centerY, 0.0F);
+	}
+
 	private static PhysicsFallTrack firstPhysicsFall(AnimationDefinition definition) {
 		for (AnimationDefinition.Track track : definition.tracks()) {
 			if (track instanceof PhysicsFallTrack physicsFall) {
@@ -353,14 +379,14 @@ public final class AnimatedTextRenderer {
 
 	private static void submitBackground(
 		Font font,
-		PoseStack poseStack,
-		SubmitNodeCollector collector,
+		@NonNull PoseStack poseStack,
+		@NonNull SubmitNodeCollector collector,
 		float x0,
 		float y0,
 		float x1,
 		float y1,
 		int color,
-		Font.DisplayMode displayMode,
+		Font.@NonNull DisplayMode displayMode,
 		int lightCoords
 	) {
 		TextRenderable background = font.prepareBackground(x0, y0, x1, y1, color);
@@ -393,11 +419,11 @@ public final class AnimatedTextRenderer {
 	 * Entity poses are submitted in world axes and only translated by the camera position, so the
 	 * font basis of the text pose already points along world axes.
 	 */
-	private static float displayScale(Matrix4f textPose) {
+	private static float displayScale(@NonNull Matrix4f textPose) {
 		return new Matrix4f(textPose).transformDirection(new Vector3f(1.0F, 0.0F, 0.0F), new Vector3f()).length() / 0.025F;
 	}
 
-	private static float yawDegrees(Matrix4f textPose) {
+	private static float yawDegrees(@NonNull Matrix4f textPose) {
 		Vector3f right = new Matrix4f(textPose).transformDirection(new Vector3f(1.0F, 0.0F, 0.0F), new Vector3f());
 		right.y = 0.0F;
 		if (right.lengthSquared() < 1.0E-10F) {
@@ -407,7 +433,7 @@ public final class AnimatedTextRenderer {
 		return (float)Math.toDegrees(Math.atan2(-right.z, right.x));
 	}
 
-	private static Vector3f toWorld(Matrix4f textPose, float x, float y, float z, Vec3 cameraPosition) {
+	private static Vector3f toWorld(@NonNull Matrix4f textPose, float x, float y, float z, @NonNull Vec3 cameraPosition) {
 		Vector4f point = new Matrix4f(textPose).transform(new Vector4f(x, y, z, 1.0F));
 		return new Vector3f(point.x, point.y, point.z)
 			.add((float)cameraPosition.x, (float)cameraPosition.y, (float)cameraPosition.z);
@@ -424,7 +450,7 @@ public final class AnimatedTextRenderer {
 		}
 
 		@Override
-		public boolean accept(int position, Style style, int codepoint) {
+		public boolean accept(int position, @NonNull Style style, int codepoint) {
 			this.parts.add(new GlyphPart(position, style, codepoint));
 			this.obfuscated |= style.isObfuscated();
 			return true;
@@ -476,10 +502,10 @@ public final class AnimatedTextRenderer {
 		}
 	}
 
-	private record GlyphPart(int position, Style style, int codepoint) {
+	private record GlyphPart(int position, @NonNull Style style, int codepoint) {
 	}
 
-	private record GlyphAtom(FormattedCharSequence sequence, float x, float advance) {
+	private record GlyphAtom(@NonNull FormattedCharSequence sequence, float x, float advance) {
 	}
 
 	private record GlyphLine(Display.TextDisplay.CachedLine source, List<GlyphAtom> atoms, boolean obfuscated, float y) {

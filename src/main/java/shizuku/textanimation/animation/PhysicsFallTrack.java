@@ -7,7 +7,8 @@ import shizuku.textanimation.animation.AnimationDefinition.Vector;
 /**
  * Shows every grapheme as text, lets it come loose, and then drops it as a real item entity.
  * Gravity, collision and landing are handled by the vanilla item entity, so the track only decides
- * when each glyph is shown, when it detaches, how long it falls, and how long it stays on the ground.
+ * when each glyph is shown, when it detaches, how long it falls, how long it stays on the ground,
+ * and how much random disturbance each glyph gets on top of the shared drift and spin.
  */
 public record PhysicsFallTrack(
 	float start,
@@ -23,7 +24,9 @@ public record PhysicsFallTrack(
 	float detach,
 	float drop,
 	int lifetime,
-	float fade
+	float fade,
+	float jitter,
+	Phase animationPhase
 ) implements Track {
 	@Override
 	public TrackType type() {
@@ -63,5 +66,7 @@ public record PhysicsFallTrack(
 		float fromOpacity,
 		float toOpacity
 	) {
+		/** Leaves the glyph exactly as it is, for glyphs that are already visible. */
+		public static final Materialize IDENTITY = new Materialize(0.0F, 1.0F, 1.0F, 1.0F, 1.0F);
 	}
 }

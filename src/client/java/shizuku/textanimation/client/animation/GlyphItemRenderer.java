@@ -8,12 +8,14 @@ import com.mojang.math.Axis;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
+import org.jspecify.annotations.NonNull;
 
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.font.TextRenderable;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderType;
 
+import shizuku.textanimation.animation.AnimationDefinition;
 import shizuku.textanimation.animation.PhysicsFallTrack;
 
 /** Draws one grapheme as a thin two-sided slab at the origin of a spawned item entity. */
@@ -33,13 +35,13 @@ public final class GlyphItemRenderer {
 	}
 
 	public static void submit(
-		Font font,
-		GlyphItemInfo info,
+		@NonNull Font font,
+		@NonNull GlyphItemInfo info,
 		int ticks,
 		float partialTick,
 		boolean onGround,
-		PoseStack poseStack,
-		SubmitNodeCollector collector,
+		@NonNull PoseStack poseStack,
+		@NonNull SubmitNodeCollector collector,
 		int lightCoords
 	) {
 		PhysicsFallTrack track = info.track();
@@ -51,7 +53,7 @@ public final class GlyphItemRenderer {
 		float eased = track.easing().apply(progress);
 		float scale = lerp(materialize.fromScale(), materialize.toScale(), eased);
 		float opacity = lerp(materialize.fromOpacity(), materialize.toOpacity(), eased) * fadeOut(info, partialTick);
-		if (scale <= 0.0F || opacity <= 0.0F) {
+		if (scale <= 0.0F || opacity <= 0.0F || !isPositive(info.trackScale())) {
 			return;
 		}
 
@@ -59,18 +61,18 @@ public final class GlyphItemRenderer {
 		float displayScale = info.displayScale();
 		Quaternionf yaw = Axis.YP.rotationDegrees(info.yawDegrees());
 		Quaternionf tip = info.tipAngle() > 0.0F ? tipRotation(info, info.tipAngle()) : null;
-		// The display tilts the glyph in font space where Y points down, so the mirrored entity
-		// needs the opposite sign to continue from the same pose.
-		Quaternionf tumble = new Quaternionf(yaw);
+		// The glyph continues from the pose the display left it in, so the handoff is seamless even
+		// when another track still rotates or scales it.
+		Quaternionf tumble = new Quaternionf(info.initialRotation());
 		Quaternionf flat = new Quaternionf(yaw);
 		if (tip != null) {
 			tumble.mul(tip);
 			flat.mul(tip);
 		}
 		tumble.mul(new Quaternionf().rotationXYZ(
-			radians(track.spin().x() * age),
-			radians(track.spin().y() * age),
-			radians(track.spin().z() * age - info.initialTiltDegrees())
+			radians((track.spin().x() + info.spinJitter().x()) * age),
+			radians((track.spin().y() + info.spinJitter().y()) * age),
+			radians((track.spin().z() + info.spinJitter().z()) * age)
 		));
 		flat.mul(Axis.XP.rotationDegrees(-90.0F));
 		Quaternionf rotation = new Quaternionf(tumble).slerp(flat, settle);
@@ -79,20 +81,21 @@ public final class GlyphItemRenderer {
 		poseStack.translate(0.0F, lerp(UPRIGHT_HEIGHT * displayScale, FLAT_HEIGHT, settle), 0.0F);
 		poseStack.mulPose(new Matrix4f().rotation(rotation));
 		poseStack.scale(scale, scale, scale);
+		poseStack.scale(info.trackScale().x(), info.trackScale().y(), info.trackScale().z());
 		poseStack.scale(FONT_SCALE * displayScale, -FONT_SCALE * displayScale, FONT_SCALE * displayScale);
 		poseStack.translate(-info.advance() / 2.0F, 2.5F, 0.0F);
 
 		int color = ((int)((info.baseAlpha() & 0xFF) * opacity) << 24) | 0xFFFFFF;
 		Font.PreparedText preparedText = font.prepareText(info.sequence(), 0.0F, 0.0F, color, info.shadow(), false, 0);
-		List<TextRenderable> renderables = new ArrayList<>();
+		List<@NonNull TextRenderable> renderables = new ArrayList<>();
 		preparedText.visit(new Font.GlyphVisitor() {
 			@Override
-			public void acceptGlyph(final TextRenderable.Styled glyph) {
+			public void acceptGlyph(final TextRenderable.@NonNull Styled glyph) {
 				renderables.add(glyph);
 			}
 
 			@Override
-			public void acceptEffect(final TextRenderable effect) {
+			public void acceptEffect(final @NonNull TextRenderable effect) {
 				renderables.add(effect);
 			}
 		});
@@ -103,11 +106,11 @@ public final class GlyphItemRenderer {
 	}
 
 	private static void submitFaces(
-		TextRenderable renderable,
-		Font.DisplayMode displayMode,
+		@NonNull TextRenderable renderable,
+		Font.@NonNull DisplayMode displayMode,
 		int lightCoords,
-		PoseStack poseStack,
-		SubmitNodeCollector collector
+		@NonNull PoseStack poseStack,
+		@NonNull SubmitNodeCollector collector
 	) {
 		RenderType renderType = renderable.renderType(displayMode);
 		collector.submitCustomGeometry(poseStack, renderType, (pose, buffer) -> {
@@ -156,6 +159,10 @@ public final class GlyphItemRenderer {
 		direction.normalize();
 		Vector3f axis = new Vector3f(-direction.z, 0.0F, direction.x);
 		return new Quaternionf().rotationAxis(-radians(tipAngle), axis);
+	}
+
+	private static boolean isPositive(AnimationDefinition.Vector vector) {
+		return vector.x() > 0.0F && vector.y() > 0.0F && vector.z() > 0.0F;
 	}
 
 	private static float radians(float degrees) {

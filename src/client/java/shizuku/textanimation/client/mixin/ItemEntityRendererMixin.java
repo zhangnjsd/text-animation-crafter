@@ -13,6 +13,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.jspecify.annotations.NonNull;
 
 import shizuku.textanimation.client.animation.GlyphItemInfo;
 import shizuku.textanimation.client.animation.GlyphItemRegistry;
@@ -37,8 +38,8 @@ public abstract class ItemEntityRendererMixin {
 	@Inject(method = "submit", at = @At("HEAD"), cancellable = true)
 	private void textAnimationCrafter$submitGlyph(
 		ItemEntityRenderState state,
-		PoseStack poseStack,
-		SubmitNodeCollector submitNodeCollector,
+		@NonNull PoseStack poseStack,
+		@NonNull SubmitNodeCollector submitNodeCollector,
 		CameraRenderState camera,
 		CallbackInfo callbackInfo
 	) {

@@ -1,0 +1,285 @@
+# 命令方块测试集
+
+[English](./command-block-test-sets.md) | 简体中文
+
+本文件为 text-animation-crafter 的全部功能提供可直接粘贴的连锁命令方块测试集。每组由 1 个脉冲方块和若干连锁方块组成，组内实体使用独立标签，组与组之间互不干扰。字段含义见 [README_zh.md](../README_zh.md)。
+
+## 布置方式
+
+1. 脉冲方块：类型 Impulse，条件 Unconditional，触发方式 Needs Redstone。在它的侧面放一个按钮，按一次运行一次。
+2. 连锁方块：类型 Chain，条件 Unconditional，触发方式 Always Active。箭头方向与脉冲方块一致，依次排成一行。
+3. 逐条粘贴下表中的命令。命令中的 `~ ~2 ~` 表示实体生成在该命令方块上方 2 格。
+4. 每组开头的脉冲命令只清除本组的文本展示实体；`physics_fall` 生成的物品实体会在 `lifetime` 结束后自行消失。
+
+若希望放置后立即触发一次，可把脉冲方块设为 Always Active，此时重新加载区块才会再次运行。表格里的反引号只用于排版，粘贴时不要带上。
+
+## 测试集一览
+
+| 组 | 标签 | 连锁数 | 覆盖内容 |
+| --- | --- | --- | --- |
+| A | `tac_a` | 7 | 七个内置预设放在 `text_animation` |
+| B | `tac_b` | 7 | 七个内置预设放在 `text_animation_exit` |
+| C | `tac_c` | 7 | 入场预设与出场预设两两衔接 |
+| D | `tac_d` | 5 | 自定义定义、`role` 字段与单字段规则 |
+| E | `tac_e` | 6 | 六种轨道各一条 |
+| F | `tac_f` | 5 | `property`、`amplitude`、`frequency`、`phase` |
+| G | `tac_g` | 26 | 26 种缓动曲线 |
+| H | `tac_h` | 5 | `order` 的五种取值 |
+| I | `tac_i` | 6 | `loop`、`ping_pong`、`delay`、`speed` |
+| J | `tac_j` | 10 | `hold`、`detach`、`drop`、`lifetime`、`fade`、`jitter`、`drift`、`spin`、`initial_velocity`、`materialize`、`order` |
+| K | `tac_k` | 5 | 旧 JSON 文本、多行、混淆、字体样式、字素簇 |
+| L | `tac_l` | 6 | `see_through`、`background`、`default_background`、`shadow`、`text_opacity`、`alignment`、`line_width`、`billboard` |
+
+共 12 组、95 个连锁方块。
+
+## A 入场预设
+
+每个实体循环播放该预设的全部轨道。`physics_fall` 只播放一次，字符落地后保留 `lifetime` tick 再淡出。
+
+脉冲方块：
+
+```mcfunction
+/kill @e[type=text_display,tag=tac_a]
+```
+
+| # | 连锁命令 |
+| --- | --- |
+| 1 | `/summon text_display ~ ~2 ~ {text:{text:"Fade Up",color:"gold"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"fade_up",Tags:["tac_a"]}` |
+| 2 | `/summon text_display ~ ~2 ~ {text:{text:"Fade Out",color:"red"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"fade_out",Tags:["tac_a"]}` |
+| 3 | `/summon text_display ~ ~2 ~ {text:{text:"Typewriter",color:"green"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"typewriter",Tags:["tac_a"]}` |
+| 4 | `/summon text_display ~ ~2 ~ {text:{text:"Wave",color:"aqua"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"wave",Tags:["tac_a"]}` |
+| 5 | `/summon text_display ~ ~2 ~ {text:{text:"Pop",color:"yellow"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"pop",Tags:["tac_a"]}` |
+| 6 | `/summon text_display ~ ~2 ~ {text:{text:"Spiral",color:"light_purple"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"spiral",Tags:["tac_a"]}` |
+| 7 | `/summon text_display ~ ~2 ~ {text:{text:"Physics Fall",color:"white"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"physics_fall",Tags:["tac_a"]}` |
+
+## B 出场预设
+
+文字生成时已处于可见静止状态，只播放各预设的 `exit` 与 `both` 轨道，出场不会再让字符实体化一次。
+
+脉冲方块：
+
+```mcfunction
+/kill @e[type=text_display,tag=tac_b]
+```
+
+| # | 连锁命令 | 预期 |
+| --- | --- | --- |
+| 1 | `/summon text_display ~ ~2 ~ {text:{text:"Fade Up",color:"gold"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation_exit:"fade_up",Tags:["tac_b"]}` | 逐字渐隐，入场轨道被丢弃 |
+| 2 | `/summon text_display ~ ~2 ~ {text:{text:"Fade Out",color:"red"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation_exit:"fade_out",Tags:["tac_b"]}` | 逐字渐隐 |
+| 3 | `/summon text_display ~ ~2 ~ {text:{text:"Typewriter",color:"green"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation_exit:"typewriter",Tags:["tac_b"]}` | 整体渐隐，逐字出现属于入场，被丢弃 |
+| 4 | `/summon text_display ~ ~2 ~ {text:{text:"Wave",color:"aqua"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation_exit:"wave",Tags:["tac_b"]}` | 只波动，文字保持可见 |
+| 5 | `/summon text_display ~ ~2 ~ {text:{text:"Pop",color:"yellow"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation_exit:"pop",Tags:["tac_b"]}` | 逐字渐隐，缩放属于入场，被丢弃 |
+| 6 | `/summon text_display ~ ~2 ~ {text:{text:"Spiral",color:"light_purple"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation_exit:"spiral",Tags:["tac_b"]}` | 旋转并波动，随后逐字渐隐 |
+| 7 | `/summon text_display ~ ~2 ~ {text:{text:"Physics Fall",color:"white"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation_exit:"physics_fall",Tags:["tac_b"]}` | 从静止文字逐字脱落为物品实体 |
+
+## C 入场与出场组合
+
+入场部分先播放，出场部分在入场结束后开始，文字在交接时保持可见。
+
+脉冲方块：
+
+```mcfunction
+/kill @e[type=text_display,tag=tac_c]
+```
+
+| # | 连锁命令 | 预期 |
+| --- | --- | --- |
+| 1 | `/summon text_display ~ ~2 ~ {text:{text:"Pop Then Fall",color:"gold"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"pop",text_animation_exit:"physics_fall",Tags:["tac_c"]}` | 弹入后逐字脱落为物品实体 |
+| 2 | `/summon text_display ~ ~2 ~ {text:{text:"Up Then Out",color:"aqua"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"fade_up",text_animation_exit:"fade_out",Tags:["tac_c"]}` | 上浮渐入后逐字渐隐 |
+| 3 | `/summon text_display ~ ~2 ~ {text:{text:"Type Then Spiral",color:"green"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"typewriter",text_animation_exit:"spiral",Tags:["tac_c"]}` | 逐字出现后旋转并渐隐 |
+| 4 | `/summon text_display ~ ~2 ~ {text:{text:"Spiral Then Wave",color:"light_purple"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"spiral",text_animation_exit:"wave",Tags:["tac_c"]}` | 螺旋入场后波动，文字保持可见 |
+| 5 | `/summon text_display ~ ~2 ~ {text:{text:"In Then Type",color:"yellow"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"fade_out",text_animation_exit:"typewriter",Tags:["tac_c"]}` | 渐入后整体渐隐，打字轨道属于入场，被丢弃 |
+| 6 | `/summon text_display ~ ~2 ~ {text:{text:"Wave Then Pop",color:"red"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"wave",text_animation_exit:"pop",Tags:["tac_c"]}` | 波动后逐字渐隐，缩放轨道属于入场，被丢弃 |
+| 7 | `/summon text_display ~ ~2 ~ {text:{text:"Up Then Fall",color:"white"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"fade_up",text_animation_exit:"physics_fall",Tags:["tac_c"]}` | 上浮渐入后逐字脱落为物品实体 |
+
+## D 内联 JSON
+
+内联 JSON 以 `{` 开头，写在单引号内；单引号内不能再出现单引号。字段含义见 README 的轨道字段表。
+
+脉冲方块：
+
+```mcfunction
+/kill @e[type=text_display,tag=tac_d]
+```
+
+| # | 连锁命令 | 预期 |
+| --- | --- | --- |
+| 1 | `/summon text_display ~ ~2 ~ {text:{text:"Inline In",color:"gold"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"fade","duration":20,"stagger":40,"from":0,"to":1,"easing":"out_cubic"},{"type":"translate","duration":20,"stagger":40,"from":[0,4,0],"to":[0,0,0],"easing":"out_cubic"},{"type":"scale","duration":20,"stagger":40,"from":0.5,"to":1,"easing":"out_back"}]}',Tags:["tac_d"]}` | 仅入场：逐字渐入、上浮并放大 |
+| 2 | `/summon text_display ~ ~2 ~ {text:{text:"Inline Out",color:"red"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation_exit:'{"version":1,"duration":60,"tracks":[{"type":"fade","start":10,"duration":20,"stagger":30,"from":1,"to":0,"easing":"in_quad"},{"type":"scale","start":10,"duration":20,"stagger":30,"from":1,"to":0.4,"easing":"in_quad"}]}',Tags:["tac_d"]}` | 仅出场：逐字缩小并渐隐 |
+| 3 | `/summon text_display ~ ~2 ~ {text:{text:"Inline Both",color:"aqua"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":50,"tracks":[{"type":"fade","duration":20,"stagger":30,"from":0,"to":1},{"type":"translate","duration":20,"stagger":30,"from":[0,-4,0],"to":[0,0,0]}]}',text_animation_exit:'{"version":1,"duration":50,"tracks":[{"type":"fade","start":10,"duration":20,"stagger":30,"from":1,"to":0},{"type":"rotate","start":10,"duration":20,"stagger":30,"from":[0,0,0],"to":[0,0,90]}]}',Tags:["tac_d"]}` | 入场上浮渐入，出场旋转并渐隐 |
+| 4 | `/summon text_display ~ ~2 ~ {text:{text:"Roles Both",color:"green"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":120,"loop":true,"tracks":[{"type":"fade","role":"both","duration":20,"stagger":40,"from":0,"to":1},{"type":"translate","role":"both","duration":20,"stagger":40,"from":[0,3,0],"to":[0,0,0]},{"type":"fade","role":"exit","start":80,"duration":20,"stagger":40,"from":1,"to":0}]}',Tags:["tac_d"]}` | 单份定义含 `both` 与 `exit` 轨道，放在入场字段时全部播放并循环 |
+| 5 | `/summon text_display ~ ~2 ~ {text:{text:"Roles Split",color:"yellow"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"tracks":[{"type":"fade","role":"enter","duration":20,"stagger":30,"from":0,"to":1},{"type":"translate","role":"enter","duration":20,"stagger":30,"from":[0,3,0],"to":[0,0,0]},{"type":"fade","role":"exit","start":20,"duration":20,"stagger":30,"from":1,"to":0}]}',text_animation_exit:'{"version":1,"duration":60,"tracks":[{"type":"fade","role":"enter","duration":20,"stagger":30,"from":0,"to":1},{"type":"translate","role":"enter","duration":20,"stagger":30,"from":[0,3,0],"to":[0,0,0]},{"type":"fade","role":"exit","start":20,"duration":20,"stagger":30,"from":1,"to":0}]}',Tags:["tac_d"]}` | 同一份定义放在两个字段：入场字段只播 `enter`，出场字段只播 `exit` |
+
+## E 轨道类型
+
+每条命令只含一条轨道，便于单独观察。`physics_fall` 放在入场字段时出场字段失效。
+
+脉冲方块：
+
+```mcfunction
+/kill @e[type=text_display,tag=tac_e]
+```
+
+| # | 连锁命令 | 预期 |
+| --- | --- | --- |
+| 1 | `/summon text_display ~ ~2 ~ {text:{text:"Fade",color:"white"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"fade","duration":30,"from":0,"to":1,"easing":"in_out_sine"}]}',Tags:["tac_e"]}` | 透明度从 0 到 1 |
+| 2 | `/summon text_display ~ ~2 ~ {text:{text:"Translate",color:"aqua"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"translate","duration":30,"from":[-6,0,0],"to":[0,0,0],"easing":"out_cubic"}]}',Tags:["tac_e"]}` | 从左侧 6 个字体单位移入 |
+| 3 | `/summon text_display ~ ~2 ~ {text:{text:"Scale",color:"yellow"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"scale","duration":30,"from":0.2,"to":1,"easing":"out_back"}]}',Tags:["tac_e"]}` | 从 0.2 放大到 1，并带过冲 |
+| 4 | `/summon text_display ~ ~2 ~ {text:{text:"Rotate",color:"light_purple"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"rotate","duration":30,"from":[0,0,-180],"to":[0,0,0],"easing":"out_cubic"}]}',Tags:["tac_e"]}` | 绕 Z 轴从 -180 度转回 0 度 |
+| 5 | `/summon text_display ~ ~2 ~ {text:{text:"Wave",color:"green"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"wave","duration":60,"property":"translate","amplitude":[0,2,0],"frequency":1,"phase":0}]}',Tags:["tac_e"]}` | 上下波动 |
+| 6 | `/summon text_display ~ ~2 ~ {text:{text:"Physics",color:"white"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"physics_fall","duration":80,"stagger":10,"hold":20,"detach":8,"drop":18,"lifetime":60,"fade":12}]}',Tags:["tac_e"]}` | 逐字脱落为物品实体 |
+
+## F 波属性与相位
+
+波轨道只在轨道自身的时间范围内生效，起止相位为 0 时首尾位移连续。
+
+脉冲方块：
+
+```mcfunction
+/kill @e[type=text_display,tag=tac_f]
+```
+
+| # | 连锁命令 | 预期 |
+| --- | --- | --- |
+| 1 | `/summon text_display ~ ~2 ~ {text:{text:"Wave Y",color:"aqua"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"wave","duration":60,"property":"translate","amplitude":[0,2,0],"frequency":1,"phase":0}]}',Tags:["tac_f"]}` | 上下波动 2 个字体单位 |
+| 2 | `/summon text_display ~ ~2 ~ {text:{text:"Wave Scale",color:"yellow"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"wave","duration":60,"property":"scale","amplitude":0.4,"frequency":1,"phase":0}]}',Tags:["tac_f"]}` | 缩放在 0.6 与 1.4 之间摆动 |
+| 3 | `/summon text_display ~ ~2 ~ {text:{text:"Wave Rotate",color:"light_purple"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"wave","duration":60,"property":"rotate","amplitude":[0,0,15],"frequency":1,"phase":0}]}',Tags:["tac_f"]}` | 绕 Z 轴左右摆动 15 度 |
+| 4 | `/summon text_display ~ ~2 ~ {text:{text:"Wave Opacity",color:"green"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"wave","duration":60,"property":"opacity","amplitude":0.5,"frequency":1,"phase":0}]}',Tags:["tac_f"]}` | 透明度在 0.5 与 1 之间呼吸 |
+| 5 | `/summon text_display ~ ~2 ~ {text:{text:"Wave Fast",color:"red"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"wave","duration":60,"property":"translate","amplitude":[2,0,0],"frequency":2,"phase":0.5}]}',Tags:["tac_f"]}` | 横向波动，每周期两次并偏移半个周期 |
+
+## G 缓动
+
+每条命令让文字从上方 4 个字体单位落回原位，曲线由 `easing` 决定。颜色按缓动族分组：正弦青色、二次绿色、三次黄色、四次金色、指数红色、回弹淡紫、弹跳蓝色、弹性深紫。
+
+脉冲方块：
+
+```mcfunction
+/kill @e[type=text_display,tag=tac_g]
+```
+
+| # | 连锁命令 |
+| --- | --- |
+| 1 | `/summon text_display ~ ~2 ~ {text:{text:"linear",color:"white"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"translate","duration":40,"from":[0,4,0],"to":[0,0,0],"easing":"linear"}]}',Tags:["tac_g"]}` |
+| 2 | `/summon text_display ~ ~2 ~ {text:{text:"step",color:"white"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"translate","duration":40,"from":[0,4,0],"to":[0,0,0],"easing":"step"}]}',Tags:["tac_g"]}` |
+| 3 | `/summon text_display ~ ~2 ~ {text:{text:"in_sine",color:"aqua"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"translate","duration":40,"from":[0,4,0],"to":[0,0,0],"easing":"in_sine"}]}',Tags:["tac_g"]}` |
+| 4 | `/summon text_display ~ ~2 ~ {text:{text:"out_sine",color:"aqua"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"translate","duration":40,"from":[0,4,0],"to":[0,0,0],"easing":"out_sine"}]}',Tags:["tac_g"]}` |
+| 5 | `/summon text_display ~ ~2 ~ {text:{text:"in_out_sine",color:"aqua"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"translate","duration":40,"from":[0,4,0],"to":[0,0,0],"easing":"in_out_sine"}]}',Tags:["tac_g"]}` |
+| 6 | `/summon text_display ~ ~2 ~ {text:{text:"in_quad",color:"green"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"translate","duration":40,"from":[0,4,0],"to":[0,0,0],"easing":"in_quad"}]}',Tags:["tac_g"]}` |
+| 7 | `/summon text_display ~ ~2 ~ {text:{text:"out_quad",color:"green"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"translate","duration":40,"from":[0,4,0],"to":[0,0,0],"easing":"out_quad"}]}',Tags:["tac_g"]}` |
+| 8 | `/summon text_display ~ ~2 ~ {text:{text:"in_out_quad",color:"green"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"translate","duration":40,"from":[0,4,0],"to":[0,0,0],"easing":"in_out_quad"}]}',Tags:["tac_g"]}` |
+| 9 | `/summon text_display ~ ~2 ~ {text:{text:"in_cubic",color:"yellow"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"translate","duration":40,"from":[0,4,0],"to":[0,0,0],"easing":"in_cubic"}]}',Tags:["tac_g"]}` |
+| 10 | `/summon text_display ~ ~2 ~ {text:{text:"out_cubic",color:"yellow"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"translate","duration":40,"from":[0,4,0],"to":[0,0,0],"easing":"out_cubic"}]}',Tags:["tac_g"]}` |
+| 11 | `/summon text_display ~ ~2 ~ {text:{text:"in_out_cubic",color:"yellow"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"translate","duration":40,"from":[0,4,0],"to":[0,0,0],"easing":"in_out_cubic"}]}',Tags:["tac_g"]}` |
+| 12 | `/summon text_display ~ ~2 ~ {text:{text:"in_quart",color:"gold"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"translate","duration":40,"from":[0,4,0],"to":[0,0,0],"easing":"in_quart"}]}',Tags:["tac_g"]}` |
+| 13 | `/summon text_display ~ ~2 ~ {text:{text:"out_quart",color:"gold"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"translate","duration":40,"from":[0,4,0],"to":[0,0,0],"easing":"out_quart"}]}',Tags:["tac_g"]}` |
+| 14 | `/summon text_display ~ ~2 ~ {text:{text:"in_out_quart",color:"gold"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"translate","duration":40,"from":[0,4,0],"to":[0,0,0],"easing":"in_out_quart"}]}',Tags:["tac_g"]}` |
+| 15 | `/summon text_display ~ ~2 ~ {text:{text:"in_expo",color:"red"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"translate","duration":40,"from":[0,4,0],"to":[0,0,0],"easing":"in_expo"}]}',Tags:["tac_g"]}` |
+| 16 | `/summon text_display ~ ~2 ~ {text:{text:"out_expo",color:"red"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"translate","duration":40,"from":[0,4,0],"to":[0,0,0],"easing":"out_expo"}]}',Tags:["tac_g"]}` |
+| 17 | `/summon text_display ~ ~2 ~ {text:{text:"in_out_expo",color:"red"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"translate","duration":40,"from":[0,4,0],"to":[0,0,0],"easing":"in_out_expo"}]}',Tags:["tac_g"]}` |
+| 18 | `/summon text_display ~ ~2 ~ {text:{text:"in_back",color:"light_purple"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"translate","duration":40,"from":[0,4,0],"to":[0,0,0],"easing":"in_back"}]}',Tags:["tac_g"]}` |
+| 19 | `/summon text_display ~ ~2 ~ {text:{text:"out_back",color:"light_purple"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"translate","duration":40,"from":[0,4,0],"to":[0,0,0],"easing":"out_back"}]}',Tags:["tac_g"]}` |
+| 20 | `/summon text_display ~ ~2 ~ {text:{text:"in_out_back",color:"light_purple"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"translate","duration":40,"from":[0,4,0],"to":[0,0,0],"easing":"in_out_back"}]}',Tags:["tac_g"]}` |
+| 21 | `/summon text_display ~ ~2 ~ {text:{text:"in_bounce",color:"blue"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"translate","duration":40,"from":[0,4,0],"to":[0,0,0],"easing":"in_bounce"}]}',Tags:["tac_g"]}` |
+| 22 | `/summon text_display ~ ~2 ~ {text:{text:"out_bounce",color:"blue"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"translate","duration":40,"from":[0,4,0],"to":[0,0,0],"easing":"out_bounce"}]}',Tags:["tac_g"]}` |
+| 23 | `/summon text_display ~ ~2 ~ {text:{text:"in_out_bounce",color:"blue"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"translate","duration":40,"from":[0,4,0],"to":[0,0,0],"easing":"in_out_bounce"}]}',Tags:["tac_g"]}` |
+| 24 | `/summon text_display ~ ~2 ~ {text:{text:"in_elastic",color:"dark_purple"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"translate","duration":40,"from":[0,4,0],"to":[0,0,0],"easing":"in_elastic"}]}',Tags:["tac_g"]}` |
+| 25 | `/summon text_display ~ ~2 ~ {text:{text:"out_elastic",color:"dark_purple"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"translate","duration":40,"from":[0,4,0],"to":[0,0,0],"easing":"out_elastic"}]}',Tags:["tac_g"]}` |
+| 26 | `/summon text_display ~ ~2 ~ {text:{text:"in_out_elastic",color:"dark_purple"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"translate","duration":40,"from":[0,4,0],"to":[0,0,0],"easing":"in_out_elastic"}]}',Tags:["tac_g"]}` |
+
+## H 字符顺序
+
+`stagger` 是首个到末个字符的总延迟，`order` 决定每个字符在这段延迟里的位置。
+
+脉冲方块：
+
+```mcfunction
+/kill @e[type=text_display,tag=tac_h]
+```
+
+| # | 连锁命令 | 预期 |
+| --- | --- | --- |
+| 1 | `/summon text_display ~ ~2 ~ {text:{text:"ABCDEFGH",color:"gold"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":80,"loop":true,"tracks":[{"type":"fade","duration":20,"stagger":40,"order":"forward","from":0,"to":1},{"type":"translate","duration":20,"stagger":40,"order":"forward","from":[0,3,0],"to":[0,0,0]}]}',Tags:["tac_h"]}` | 从左到右依次出现 |
+| 2 | `/summon text_display ~ ~2 ~ {text:{text:"ABCDEFGH",color:"gold"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":80,"loop":true,"tracks":[{"type":"fade","duration":20,"stagger":40,"order":"reverse","from":0,"to":1},{"type":"translate","duration":20,"stagger":40,"order":"reverse","from":[0,3,0],"to":[0,0,0]}]}',Tags:["tac_h"]}` | 从右到左依次出现 |
+| 3 | `/summon text_display ~ ~2 ~ {text:{text:"ABCDEFGH",color:"gold"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":80,"loop":true,"tracks":[{"type":"fade","duration":20,"stagger":40,"order":"center","from":0,"to":1},{"type":"translate","duration":20,"stagger":40,"order":"center","from":[0,3,0],"to":[0,0,0]}]}',Tags:["tac_h"]}` | 从中间向两侧展开 |
+| 4 | `/summon text_display ~ ~2 ~ {text:{text:"ABCDEFGH",color:"gold"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":80,"loop":true,"tracks":[{"type":"fade","duration":20,"stagger":40,"order":"edges","from":0,"to":1},{"type":"translate","duration":20,"stagger":40,"order":"edges","from":[0,3,0],"to":[0,0,0]}]}',Tags:["tac_h"]}` | 从两侧向中间收拢 |
+| 5 | `/summon text_display ~ ~2 ~ {text:{text:"ABCDEFGH",color:"gold"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":80,"loop":true,"tracks":[{"type":"fade","duration":20,"stagger":40,"order":"random","from":0,"to":1},{"type":"translate","duration":20,"stagger":40,"order":"random","from":[0,3,0],"to":[0,0,0]}]}',Tags:["tac_h"]}` | 按固定的伪随机顺序出现 |
+
+## I 时间控制
+
+合并时间轴的 `delay`、`speed` 与 `loop` 取自入场定义；只设置出场时取出场定义自身。
+
+脉冲方块：
+
+```mcfunction
+/kill @e[type=text_display,tag=tac_i]
+```
+
+| # | 连锁命令 | 预期 |
+| --- | --- | --- |
+| 1 | `/summon text_display ~ ~2 ~ {text:{text:"Loop",color:"white"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"fade","duration":30,"from":0,"to":1}]}',Tags:["tac_i"]}` | 每 60 tick 重新播放 |
+| 2 | `/summon text_display ~ ~2 ~ {text:{text:"Once",color:"aqua"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"tracks":[{"type":"fade","duration":30,"from":0,"to":1}]}',Tags:["tac_i"]}` | 播放一次后停在可见状态 |
+| 3 | `/summon text_display ~ ~2 ~ {text:{text:"Ping Pong",color:"green"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":40,"ping_pong":true,"tracks":[{"type":"fade","duration":40,"from":0,"to":1}]}',Tags:["tac_i"]}` | 渐入后原路退回，往返播放 |
+| 4 | `/summon text_display ~ ~2 ~ {text:{text:"Delay",color:"yellow"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"delay":40,"tracks":[{"type":"fade","duration":30,"from":0,"to":1}]}',Tags:["tac_i"]}` | 生成 2 秒后开始 |
+| 5 | `/summon text_display ~ ~2 ~ {text:{text:"Half Speed",color:"gold"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"speed":0.5,"tracks":[{"type":"fade","duration":30,"from":0,"to":1}]}',Tags:["tac_i"]}` | 半速播放 |
+| 6 | `/summon text_display ~ ~2 ~ {text:{text:"Double Speed",color:"red"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"speed":2,"tracks":[{"type":"fade","duration":30,"from":0,"to":1}]}',Tags:["tac_i"]}` | 双速播放 |
+
+## J 物理下落参数
+
+全部放在入场字段，便于单独观察参数。落地位置由下方方块决定，落地后不反弹；`drop` 为 0 时使用原版自由落体。
+
+脉冲方块：
+
+```mcfunction
+/kill @e[type=text_display,tag=tac_j]
+```
+
+| # | 连锁命令 | 预期 |
+| --- | --- | --- |
+| 1 | `/summon text_display ~ ~2 ~ {text:{text:"Defaults",color:"white"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":80,"tracks":[{"type":"physics_fall"}]}',Tags:["tac_j"]}` | `stagger` 为 0，全部字符同时脱落 |
+| 2 | `/summon text_display ~ ~2 ~ {text:{text:"Long Hold",color:"aqua"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":120,"tracks":[{"type":"physics_fall","stagger":10,"hold":40,"detach":12}]}',Tags:["tac_j"]}` | 停留 40 tick，松脱 12 tick |
+| 3 | `/summon text_display ~ ~2 ~ {text:{text:"Drop 30",color:"green"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":120,"tracks":[{"type":"physics_fall","stagger":10,"hold":20,"detach":8,"drop":30}]}',Tags:["tac_j"]}` | 30 tick 落到下方方块 |
+| 4 | `/summon text_display ~ ~2 ~ {text:{text:"Short Rest",color:"yellow"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":120,"tracks":[{"type":"physics_fall","stagger":10,"lifetime":40,"fade":20}]}',Tags:["tac_j"]}` | 落地 40 tick 后开始淡出，20 tick 淡完 |
+| 5 | `/summon text_display ~ ~2 ~ {text:{text:"No Jitter",color:"gold"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":120,"tracks":[{"type":"physics_fall","stagger":10,"jitter":0}]}',Tags:["tac_j"]}` | 无随机扰动，轨迹完全一致 |
+| 6 | `/summon text_display ~ ~2 ~ {text:{text:"Jitter 3",color:"red"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":120,"tracks":[{"type":"physics_fall","stagger":10,"jitter":3}]}',Tags:["tac_j"]}` | 较强的随机扰动 |
+| 7 | `/summon text_display ~ ~2 ~ {text:{text:"Drift Spin",color:"light_purple"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":120,"tracks":[{"type":"physics_fall","stagger":10,"drift":[0.15,0,0.05],"spin":[0,20,0]}]}',Tags:["tac_j"]}` | 向一侧漂移并绕 Y 轴旋转 |
+| 8 | `/summon text_display ~ ~2 ~ {text:{text:"Velocity",color:"blue"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":120,"tracks":[{"type":"physics_fall","stagger":10,"initial_velocity":0.3}]}',Tags:["tac_j"]}` | 带初始向下速度 |
+| 9 | `/summon text_display ~ ~2 ~ {text:{text:"Materialize",color:"dark_purple"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":120,"tracks":[{"type":"physics_fall","stagger":10,"hold":30,"detach":10,"materialize":{"duration":10,"from_scale":0.1,"from_opacity":0,"to_scale":1,"to_opacity":1}}]}',Tags:["tac_j"]}` | 字符在 10 tick 内从小到大实体化 |
+| 10 | `/summon text_display ~ ~2 ~ {text:{text:"Random Order",color:"white"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":140,"tracks":[{"type":"physics_fall","stagger":20,"order":"random","hold":20,"detach":8}]}',Tags:["tac_j"]}` | 按固定伪随机顺序逐字脱落 |
+
+## K 文本内容与样式
+
+26.3 的文本使用组件 NBT；旧 JSON 字符串由本模组兼容。字素簇（emoji 序列、组合附加符号、旗帜）不会被拆开。
+
+脉冲方块：
+
+```mcfunction
+/kill @e[type=text_display,tag=tac_k]
+```
+
+| # | 连锁命令 | 预期 |
+| --- | --- | --- |
+| 1 | `/summon text_display ~ ~2 ~ {text:'{"text":"Legacy JSON","color":"gold"}',billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"fade_up",Tags:["tac_k"]}` | 旧 JSON 字符串文本，由本模组兼容解析 |
+| 2 | `/summon text_display ~ ~2 ~ {text:{text:"Line One\nLine Two",color:"aqua"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,line_width:120,text_animation:"typewriter",Tags:["tac_k"]}` | 多行文本，逐字出现 |
+| 3 | `/summon text_display ~ ~2 ~ {text:{text:"Obfuscated",color:"green",obfuscated:true},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"fade_up",Tags:["tac_k"]}` | 混淆字体整行回退原版渲染，不做逐字动画 |
+| 4 | `/summon text_display ~ ~2 ~ {text:{text:"Styled",color:"yellow",bold:true,italic:true,underlined:true,strikethrough:true},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"fade_up",Tags:["tac_k"]}` | 粗体、斜体、下划线与删除线随字符一起变换 |
+| 5 | `/summon text_display ~ ~2 ~ {text:{text:"👨‍👩‍👧 é 🇨🇳",color:"white"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"physics_fall",Tags:["tac_k"]}` | emoji 序列、组合附加符号与旗帜各自作为一个动画单位脱落 |
+
+## L 展示选项
+
+这些选项与原版展示实体一致，用于确认模组没有破坏原版行为。
+
+脉冲方块：
+
+```mcfunction
+/kill @e[type=text_display,tag=tac_l]
+```
+
+| # | 连锁命令 | 预期 |
+| --- | --- | --- |
+| 1 | `/summon text_display ~ ~2 ~ {text:{text:"See Through",color:"white"},billboard:center,alignment:center,see_through:true,text_opacity:255,default_background:1b,text_animation:"physics_fall",Tags:["tac_l"]}` | 穿透显示并带默认背景 |
+| 2 | `/summon text_display ~ ~2 ~ {text:{text:"Solid",color:"white"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"physics_fall",Tags:["tac_l"]}` | 对照组：不穿透、无背景 |
+| 3 | `/summon text_display ~ ~2 ~ {text:{text:"No Shadow",color:"gold"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,shadow:false,text_animation:"fade_up",Tags:["tac_l"]}` | 关闭文字阴影 |
+| 4 | `/summon text_display ~ ~2 ~ {text:{text:"Half Opacity",color:"aqua"},billboard:center,alignment:center,see_through:false,text_opacity:128,background:0,default_background:0b,text_animation:"fade_up",Tags:["tac_l"]}` | 文字基础透明度减半 |
+| 5 | `/summon text_display ~ ~2 ~ {text:{text:"A line long enough to wrap around the display width",color:"green"},billboard:center,alignment:left,see_through:false,text_opacity:255,background:0,default_background:0b,line_width:120,text_animation:"typewriter",Tags:["tac_l"]}` | 左对齐并按行宽换行 |
+| 6 | `/summon text_display ~ ~2 ~ {text:{text:"Fixed",color:"light_purple"},billboard:fixed,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"physics_fall",Tags:["tac_l"]}` | 不朝向相机时的落地与平躺 |
+

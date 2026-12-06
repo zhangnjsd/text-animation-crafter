@@ -5,6 +5,7 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -70,8 +71,11 @@ public final class TextAnimationProfiles {
 			try (InputStream inputStream = entry.getValue().open()) {
 				String json = new String(inputStream.readAllBytes(), StandardCharsets.UTF_8);
 				String path = resourceIdentifier.getPath();
-				String profilePath = path.substring(DIRECTORY.length() + 1, path.length() - ".json".length());
-				Identifier profileIdentifier = Identifier.fromNamespaceAndPath(resourceIdentifier.getNamespace(), profilePath);
+				String profilePath = Objects.requireNonNull(path.substring(DIRECTORY.length() + 1, path.length() - ".json".length()));
+				Identifier profileIdentifier = Identifier.fromNamespaceAndPath(
+					Objects.requireNonNull(resourceIdentifier.getNamespace()),
+					profilePath
+				);
 				result.put(profileIdentifier, AnimationDefinition.parse(json));
 			} catch (IOException | RuntimeException exception) {
 				TextAnimationCrafter.LOGGER.error("Failed to load text animation profile {}", resourceIdentifier, exception);

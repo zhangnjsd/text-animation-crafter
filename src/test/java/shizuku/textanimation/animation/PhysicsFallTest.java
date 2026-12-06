@@ -27,6 +27,7 @@ public class PhysicsFallTest {
 						"drop": 14,
 						"lifetime": 70,
 						"fade": 10,
+						"jitter": 0.4,
 						"materialize": {
 							"duration": 8,
 							"from_scale": 0.1,
@@ -58,6 +59,7 @@ public class PhysicsFallTest {
 		assertEquals(5.0F, track.detach(), 0.0001F);
 		assertEquals(14.0F, track.drop(), 0.0001F);
 		assertEquals(10.0F, track.fade(), 0.0001F);
+		assertEquals(0.4F, track.jitter(), 0.0001F);
 		assertEquals(8.0F, track.materialize().duration(), 0.0001F);
 		assertEquals(0.1F, track.materialize().fromScale(), 0.0001F);
 		assertEquals(1.2F, track.materialize().toScale(), 0.0001F);
@@ -77,6 +79,7 @@ public class PhysicsFallTest {
 
 		assertEquals(20.0F, track.hold(), 0.0001F);
 		assertEquals(6.0F, track.detach(), 0.0001F);
+		assertEquals(1.0F, track.jitter(), 0.0001F);
 		assertEquals(46.0F, track.duration(), 0.0001F);
 		assertEquals(46.0F, track.endTime(3), 0.0001F);
 	}
@@ -151,6 +154,9 @@ public class PhysicsFallTest {
 			"""));
 		assertThrows(IllegalArgumentException.class, () -> AnimationDefinition.parse("""
 			{"duration": 20, "tracks": [{"type": "physics_fall", "materialize": {"from_scale": -1}}]}
+			"""));
+		assertThrows(IllegalArgumentException.class, () -> AnimationDefinition.parse("""
+			{"duration": 20, "tracks": [{"type": "physics_fall", "jitter": -0.5}]}
 			"""));
 	}
 }

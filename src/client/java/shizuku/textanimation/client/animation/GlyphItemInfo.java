@@ -1,23 +1,29 @@
 package shizuku.textanimation.client.animation;
 
+import java.util.Objects;
+
 import net.minecraft.client.gui.Font;
 import net.minecraft.util.FormattedCharSequence;
+import org.joml.Quaternionf;
+import org.jspecify.annotations.NonNull;
 
+import shizuku.textanimation.animation.AnimationDefinition.Vector;
 import shizuku.textanimation.animation.PhysicsFallTrack;
 
 /** Everything a spawned item entity needs to draw one falling grapheme. */
 public final class GlyphItemInfo {
-	private final FormattedCharSequence sequence;
+	private final @NonNull FormattedCharSequence sequence;
 	private final float advance;
 	private final int baseAlpha;
 	private final boolean shadow;
-	private final Font.DisplayMode displayMode;
-	private final PhysicsFallTrack track;
+	private final Font.@NonNull DisplayMode displayMode;
+	private final @NonNull PhysicsFallTrack track;
 	private final float yawDegrees;
 	private final float displayScale;
 	private final int groupId;
 	private final int ownerEntityId;
-	private final float initialTiltDegrees;
+	private final @NonNull Quaternionf initialRotation;
+	private final @NonNull Vector trackScale;
 	private final boolean materialized;
 	private final long spawnMillis = System.currentTimeMillis();
 	private volatile int landTick = -1;
@@ -28,19 +34,21 @@ public final class GlyphItemInfo {
 	private volatile float tipAngle;
 	private volatile float tipWidth;
 	private volatile float tipDepth;
+	private volatile @NonNull Vector spinJitter = Objects.requireNonNull(Vector.ZERO);
 
 	public GlyphItemInfo(
-		FormattedCharSequence sequence,
+		@NonNull FormattedCharSequence sequence,
 		float advance,
 		int baseAlpha,
 		boolean shadow,
-		Font.DisplayMode displayMode,
-		PhysicsFallTrack track,
+		Font.@NonNull DisplayMode displayMode,
+		@NonNull PhysicsFallTrack track,
 		float yawDegrees,
 		float displayScale,
 		int groupId,
 		int ownerEntityId,
-		float initialTiltDegrees,
+		@NonNull Quaternionf initialRotation,
+		@NonNull Vector trackScale,
 		boolean materialized
 	) {
 		this.sequence = sequence;
@@ -53,11 +61,12 @@ public final class GlyphItemInfo {
 		this.displayScale = displayScale;
 		this.groupId = groupId;
 		this.ownerEntityId = ownerEntityId;
-		this.initialTiltDegrees = initialTiltDegrees;
+		this.initialRotation = initialRotation;
+		this.trackScale = trackScale;
 		this.materialized = materialized;
 	}
 
-	public FormattedCharSequence sequence() {
+	public @NonNull FormattedCharSequence sequence() {
 		return this.sequence;
 	}
 
@@ -73,11 +82,11 @@ public final class GlyphItemInfo {
 		return this.shadow;
 	}
 
-	public Font.DisplayMode displayMode() {
+	public Font.@NonNull DisplayMode displayMode() {
 		return this.displayMode;
 	}
 
-	public PhysicsFallTrack track() {
+	public @NonNull PhysicsFallTrack track() {
 		return this.track;
 	}
 
@@ -98,9 +107,14 @@ public final class GlyphItemInfo {
 		return this.ownerEntityId;
 	}
 
-	/** Tilt the glyph already has when it is released, in degrees. */
-	public float initialTiltDegrees() {
-		return this.initialTiltDegrees;
+	/** World orientation the glyph has at the moment it is released, as a rotation of the entity. */
+	public @NonNull Quaternionf initialRotation() {
+		return this.initialRotation;
+	}
+
+	/** Scale the other tracks of the timeline gave the glyph when it was released. */
+	public @NonNull Vector trackScale() {
+		return this.trackScale;
 	}
 
 	/** True when the display already showed this glyph, so the item entity must not materialize again. */
@@ -177,5 +191,14 @@ public final class GlyphItemInfo {
 	public void setTipDirection(float tipWidth, float tipDepth) {
 		this.tipWidth = tipWidth;
 		this.tipDepth = tipDepth;
+	}
+
+	/** Extra tumble rate this glyph got on release, in degrees per tick. */
+	public @NonNull Vector spinJitter() {
+		return this.spinJitter;
+	}
+
+	public void setSpinJitter(@NonNull Vector spinJitter) {
+		this.spinJitter = spinJitter;
 	}
 }

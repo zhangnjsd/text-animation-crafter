@@ -25,7 +25,7 @@ public class TextAnimationCrafter implements ModInitializer {
 		LOGGER.info("Text Animation Crafter initialized.");
 	}
 
-	public static Identifier id(@NonNull String path) {
+	public static @NonNull Identifier id(@NonNull String path) {
 		return Identifier.fromNamespaceAndPath(MOD_ID, path);
 	}
 }

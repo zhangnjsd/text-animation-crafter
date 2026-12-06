@@ -10,6 +10,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.jspecify.annotations.NonNull;
 
 import shizuku.textanimation.animation.TextAnimationAccessor;
 import shizuku.textanimation.client.animation.AnimatedTextRenderer;
@@ -40,9 +41,9 @@ public abstract class TextDisplayRendererMixin {
 
 	@Inject(method = "submitInner", at = @At("HEAD"), cancellable = true)
 	private void textAnimationCrafter$submitAnimatedText(
-		TextDisplayEntityRenderState state,
+		@NonNull TextDisplayEntityRenderState state,
 		PoseStack poseStack,
-		SubmitNodeCollector submitNodeCollector,
+		@NonNull SubmitNodeCollector submitNodeCollector,
 		int lightCoords,
 		float interpolationProgress,
 		CallbackInfo callbackInfo

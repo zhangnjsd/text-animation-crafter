@@ -5,16 +5,18 @@
 	"tracks": [
 		{
 			"type": "fade",
+			"role": "enter",
 			"start": 0,
 			"duration": 10,
-			"stagger": 20,
-			"order": "forward",
+			"stagger": 40,
+			"order": "center",
 			"easing": "out_quad",
 			"from": 0,
 			"to": 1
 		},
 		{
 			"type": "scale",
+			"role": "enter",
 			"start": 0,
 			"duration": 12,
 			"stagger": 40,
@@ -45,6 +47,7 @@
 		},
 		{
 			"type": "fade",
+			"role": "exit",
 			"start": 170,
 			"duration": 20,
 			"stagger": 10,

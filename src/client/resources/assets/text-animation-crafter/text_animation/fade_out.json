@@ -5,6 +5,7 @@
 	"tracks": [
 		{
 			"type": "fade",
+			"role": "enter",
 			"start": 0,
 			"duration": 10,
 			"stagger": 40,
@@ -15,6 +16,7 @@
 		},
 		{
 			"type": "fade",
+			"role": "exit",
 			"start": 60,
 			"duration": 20,
 			"stagger": 40,
