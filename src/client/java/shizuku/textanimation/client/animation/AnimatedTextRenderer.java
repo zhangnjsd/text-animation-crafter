@@ -110,7 +110,7 @@ public final class AnimatedTextRenderer {
 
 		// The tracks that move the whole text as one body bend the text only, never its background.
 		BodyTransform body = AnimationEvaluator.evaluateBodyAtTime(animation, animationTime, width, height);
-		Matrix4f bodyPose = body.isIdentity() ? null : new Matrix4f(body.pose());
+		Matrix4f bodyPose = body.isIdentity() ? null : new Matrix4f(Objects.requireNonNull(body.pose()));
 		if (bodyPose != null) {
 			pose.mul(bodyPose);
 		}
@@ -148,11 +148,11 @@ public final class AnimatedTextRenderer {
 				}
 
 				// A scale of the whole text moves the grapheme towards the centre of the text.
-				Matrix4f glyphPose = trackPose(
+				Matrix4fc glyphPose = Objects.requireNonNull(trackPose(
 					transform,
 					centerX + transform.textOffsetX(centerX, textCenterX),
 					centerY + transform.textOffsetY(centerY, textCenterY)
-				);
+				));
 				// The halo belongs to the grapheme, so it fades with it and never outlives it.
 				float glow = transform.glow() * opacity;
 				if (glow > 0.0F) {
@@ -163,7 +163,7 @@ public final class AnimatedTextRenderer {
 				}
 
 				poseStack.pushPose();
-				poseStack.mulPose(glyphPose);
+				poseStack.mulPose(Objects.requireNonNull(glyphPose));
 				int color = ((int)((textOpacity & 0xFF) * opacity) << 24) | 0xFFFFFF;
 				submitNodeCollector.submitText(
 					poseStack, glyphX, line.y(), atom.sequence(), shadow, displayMode, lightCoords, color, 0, 0
@@ -228,17 +228,17 @@ public final class AnimatedTextRenderer {
 		float textCenterY = textCenterY(lines.size());
 		for (GlyphLine line : lines) {
 			float offset = lineOffset(alignment, width, line);
+			if (line.obfuscated()) {
+				// Obfuscated glyphs change their advance every frame, so keep the whole line as vanilla text.
+				submitNodeCollector.submitText(
+					poseStack, offset, line.y(), line.source().contents(), shadow, displayMode, lightCoords,
+					baseAlpha << 24 | 0xFFFFFF, 0, 0
+				);
+				glyphIndex += line.atoms().size();
+				continue;
+			}
 			for (GlyphAtom atom : line.atoms()) {
 				int currentGlyphIndex = glyphIndex++;
-				if (line.obfuscated()) {
-					// Obfuscated glyphs change their advance every frame, so the line is drawn as vanilla
-					// text instead of being split into graphemes that could be handed to item entities.
-					submitNodeCollector.submitText(
-						poseStack, offset, line.y(), line.source().contents(), shadow, displayMode, lightCoords,
-						baseAlpha << 24 | 0xFFFFFF, 0, 0
-					);
-					break;
-				}
 				float appear = track.spawnTime(currentGlyphIndex, glyphCount);
 				float glyphX = offset + atom.x();
 				float centerX = glyphX + atom.advance() / 2.0F;
@@ -427,12 +427,12 @@ public final class AnimatedTextRenderer {
 	private static void submitHalo(
 		@NonNull PoseStack poseStack,
 		@NonNull SubmitNodeCollector collector,
-		Matrix4fc glyphPose,
+		@NonNull Matrix4fc glyphPose,
 		float glow,
 		float radius,
 		float glyphX,
 		float glyphY,
-		FormattedCharSequence sequence,
+		@NonNull FormattedCharSequence sequence,
 		int baseAlpha,
 		Font.@NonNull DisplayMode displayMode,
 		int lightCoords
