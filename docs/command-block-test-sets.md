@@ -17,11 +17,11 @@ To trigger a set once right after placing it, set the impulse block to Always Ac
 
 | Set | Tag | Chain blocks | Coverage |
 | --- | --- | --- | --- |
-| A | `tac_a` | 12 | All twelve built-in presets in `text_animation`
-| B | `tac_b` | 12 | All twelve built-in presets in `text_animation_exit`
-| C | `tac_c` | 12 | Entrance and exit presets combined in pairs |
+| A | `tac_a` | 14 | All fourteen built-in presets in `text_animation`
+| B | `tac_b` | 14 | All fourteen built-in presets in `text_animation_exit`
+| C | `tac_c` | 14 | Entrance and exit presets combined in pairs
 | D | `tac_d` | 5 | Custom definitions, the `role` field and the single-field rules |
-| E | `tac_e` | 9 | One command for each of the seven track types, plus `pivot` and `scope`
+| E | `tac_e` | 10 | One command for each of the eight track types, plus `pivot` and `scope`
 | F | `tac_f` | 5 | `property`, `amplitude`, `frequency`, `phase` |
 | G | `tac_g` | 26 | All 26 easing curves |
 | H | `tac_h` | 5 | The five values of `order` |
@@ -29,8 +29,9 @@ To trigger a set once right after placing it, set the impulse block to Always Ac
 | J | `tac_j` | 10 | `hold`, `detach`, `drop`, `lifetime`, `fade`, `jitter`, `drift`, `spin`, `initial_velocity`, `materialize`, `order` |
 | K | `tac_k` | 5 | Legacy JSON text, multiple lines, obfuscated text, font styles, grapheme clusters |
 | L | `tac_l` | 6 | `see_through`, `background`, `default_background`, `shadow`, `text_opacity`, `alignment`, `line_width`, `billboard` |
+| M | `tac_m` | 10 | `mode`, `direction`, `axis`, `anchor`, `stretch`, `from`, `to`, `spring`, `decay`, `frequency`, `phase` of the `67` track
 
-12 sets, 108 chain blocks in total.
+13 sets, 130 chain blocks in total.
 
 ## A Entrance presets
 
@@ -56,6 +57,8 @@ Impulse block:
 | 10 | `/summon text_display ~ ~2 ~ {text:{text:"CRT Power",color:"white"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"crt_power",Tags:["tac_a"]}` |
 | 11 | `/summon text_display ~ ~2 ~ {text:{text:"Channel Flip",color:"aqua"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"channel_flip",Tags:["tac_a"]}` |
 | 12 | `/summon text_display ~ ~2 ~ {text:{text:"Static Noise",color:"gray"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"static_noise",Tags:["tac_a"]}` |
+| 13 | `/summon text_display ~ ~2 ~ {text:{text:"67",color:"gold"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"67",Tags:["tac_a"]}` |
+| 14 | `/summon text_display ~ ~2 ~ {text:{text:"67 Swing",color:"aqua"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"67_swing",Tags:["tac_a"]}` |
 
 ## B Exit presets
 
@@ -81,6 +84,8 @@ Impulse block:
 | 10 | `/summon text_display ~ ~2 ~ {text:{text:"CRT Power",color:"white"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation_exit:"crt_power",Tags:["tac_b"]}` | Collapses into a horizontal line, shrinks to a dot and fades |
 | 11 | `/summon text_display ~ ~2 ~ {text:{text:"Channel Flip",color:"aqua"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation_exit:"channel_flip",Tags:["tac_b"]}` | Flashes and cuts out |
 | 12 | `/summon text_display ~ ~2 ~ {text:{text:"Static Noise",color:"gray"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation_exit:"static_noise",Tags:["tac_b"]}` | Jitters and flickers while fading out |
+| 13 | `/summon text_display ~ ~2 ~ {text:{text:"67",color:"gold"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation_exit:"67",Tags:["tac_b"]}` | Leans with a wobble that dies out, then fades out as a whole |
+| 14 | `/summon text_display ~ ~2 ~ {text:{text:"67 Swing",color:"aqua"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation_exit:"67_swing",Tags:["tac_b"]}` | Rocks between two leans while fading out as a whole |
 
 ## C Entrance and exit pairs
 
@@ -106,6 +111,8 @@ Impulse block:
 | 10 | `/summon text_display ~ ~2 ~ {text:{text:"Noise Then Paper",color:"yellow"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"static_noise",text_animation_exit:"roll_paper",Tags:["tac_c"]}` | Flickers in like static, then rolls up character by character from the right |
 | 11 | `/summon text_display ~ ~2 ~ {text:{text:"CRT Then Burn",color:"red"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"crt_power",text_animation_exit:"burn_light",Tags:["tac_c"]}` | Opens from a bright line, then flares up and fades out |
 | 12 | `/summon text_display ~ ~2 ~ {text:{text:"Flip Then Noise",color:"light_purple"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"channel_flip",text_animation_exit:"static_noise",Tags:["tac_c"]}` | Cuts in with a flash, then jitters and fades out like static |
+| 13 | `/summon text_display ~ ~2 ~ {text:{text:"Lean Then Swing",color:"gold"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"67",text_animation_exit:"67_swing",Tags:["tac_c"]}` | Leans with a wobble that dies out, then rocks between two leans and fades out |
+| 14 | `/summon text_display ~ ~2 ~ {text:{text:"Swing Then Fall",color:"white"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"67_swing",text_animation_exit:"physics_fall",Tags:["tac_c"]}` | Rocks between two leans, then characters come loose one by one as item entities |
 
 ## D Inline JSON
 
@@ -146,6 +153,7 @@ Impulse block:
 | 7 | `/summon text_display ~ ~2 ~ {text:{text:"Pivot",color:"yellow"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"scale","duration":30,"from":[1,0.05,1],"to":[1,1,1],"pivot":[0,-5],"easing":"out_back"}]}',Tags:["tac_e"]}` | Unrolls downwards from the top edge of each character |
 | 8 | `/summon text_display ~ ~2 ~ {text:{text:"Scope",color:"aqua"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"scale","duration":30,"from":[1,0.06,1],"to":[1,1,1],"scope":"text","easing":"out_expo"}]}',Tags:["tac_e"]}` | The whole text opens from a thin horizontal line |
 | 9 | `/summon text_display ~ ~2 ~ {text:{text:"Physics",color:"white"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"physics_fall","duration":80,"stagger":10,"hold":20,"detach":8,"drop":18,"lifetime":60,"fade":12}]}',Tags:["tac_e"]}` | Characters come loose one by one as item entities |
+| 10 | `/summon text_display ~ ~2 ~ {text:{text:"67",color:"gold"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"67","duration":60,"mode":"swing","from":-0.3,"to":0.3}]}',Tags:["tac_e"]}` | The whole text leans as one body and rocks between two leans |
 
 ## F Wave properties and phase
 
@@ -301,3 +309,25 @@ Impulse block:
 | 5 | `/summon text_display ~ ~2 ~ {text:{text:"A line long enough to wrap around the display width",color:"green"},billboard:center,alignment:left,see_through:false,text_opacity:255,background:0,default_background:0b,line_width:120,text_animation:"typewriter",Tags:["tac_l"]}` | Left-aligned and wrapped at the line width |
 | 6 | `/summon text_display ~ ~2 ~ {text:{text:"Fixed",color:"light_purple"},billboard:fixed,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"physics_fall",Tags:["tac_l"]}` | Landing and lying flat when the display does not face the camera |
 
+## M 67 parameters
+
+A `67` track moves the whole text as one body: every point slides along `direction` by its distance from the pivot along `axis`. The anchor moves the pivot away from the centre of the text, in font pixels. A transition goes from `from` to `to` and can add a spring wobble; a swing rocks between `from` and `to` for as long as the track lasts.
+
+Impulse block:
+
+```mcfunction
+/kill @e[type=text_display,tag=tac_m]
+```
+
+| # | Chain command | Expected |
+| --- | --- | --- |
+| 1 | `/summon text_display ~ ~2 ~ {text:{text:"Centre",color:"gold"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"67","duration":60,"mode":"swing","from":-0.2,"to":0.2}]}',Tags:["tac_m"]}` | The text rocks around its centre, the right side going down and up |
+| 2 | `/summon text_display ~ ~2 ~ {text:{text:"Left Pivot",color:"aqua"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"67","duration":60,"mode":"swing","from":-0.2,"to":0.2,"anchor":[-20,0]}]}',Tags:["tac_m"]}` | The pivot sits at the left edge, so the whole text swings on that edge |
+| 3 | `/summon text_display ~ ~2 ~ {text:{text:"Sideways",color:"yellow"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"67","duration":60,"mode":"swing","from":-0.3,"to":0.3,"direction":[1,0,0]}]}',Tags:["tac_m"]}` | The text slants sideways: its top leans right, then left |
+| 4 | `/summon text_display ~ ~2 ~ {text:{text:"Forward",color:"light_purple"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"67","duration":60,"mode":"swing","from":-0.3,"to":0.3,"direction":[0,0,1]}]}',Tags:["tac_m"]}` | The text leans out of its own plane, its right side coming forward and going back |
+| 5 | `/summon text_display ~ ~2 ~ {text:{text:"Axis",color:"green"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"67","duration":60,"mode":"swing","from":-0.3,"to":0.3,"direction":[1,0,0],"axis":[0,1]}]}',Tags:["tac_m"]}` | The axis points the other way: the bottom leans right while the top leans left |
+| 6 | `/summon text_display ~ ~2 ~ {text:{text:"Transition",color:"red"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":30,"ping_pong":true,"tracks":[{"type":"67","duration":30,"mode":"transition","from":0,"to":0.4,"easing":"in_out_sine"}]}',Tags:["tac_m"]}` | The right side sinks to a lean of 0.4, then comes back |
+| 7 | `/summon text_display ~ ~2 ~ {text:{text:"Spring",color:"white"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"67","duration":30,"spring":0.5,"decay":"linear","frequency":2}]}',Tags:["tac_m"]}` | The text wobbles twice like a sprung board and settles upright |
+| 8 | `/summon text_display ~ ~2 ~ {text:{text:"Fast Phase",color:"dark_purple"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"67","duration":60,"mode":"swing","from":-0.2,"to":0.2,"frequency":2,"phase":0.25}]}',Tags:["tac_m"]}` | Two swings per cycle, starting at the far lean |
+| 9 | `/summon text_display ~ ~2 ~ {text:{text:"Stretch",color:"gold"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"67","duration":60,"mode":"swing","from":-0.2,"to":0.2,"stretch":[0.5,0,0]}]}',Tags:["tac_m"]}` | The text widens and narrows with the lean while the pivot stays in place |
+| 10 | `/summon text_display ~ ~2 ~ {text:{text:"Uniform Stretch",color:"blue"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"67","duration":60,"mode":"swing","from":-0.2,"to":0.2,"stretch":0.5}]}',Tags:["tac_m"]}` | The text grows and shrinks on all three axes with the lean |

@@ -79,6 +79,8 @@ public class PresetTest {
 	@Test
 	public void builtInPresetsDeclareTheirRoles() throws Exception {
 		Map<String, List<Phase>> expected = Map.ofEntries(
+			Map.entry("67.json", List.of(Phase.ENTER, Phase.ENTER, Phase.EXIT, Phase.EXIT)),
+			Map.entry("67_swing.json", List.of(Phase.ENTER, Phase.BOTH, Phase.EXIT)),
 			Map.entry("burn_light.json", List.of(Phase.ENTER, Phase.ENTER, Phase.ENTER, Phase.ENTER, Phase.EXIT, Phase.EXIT, Phase.EXIT)),
 			Map.entry("channel_flip.json", List.of(Phase.ENTER, Phase.ENTER, Phase.ENTER, Phase.ENTER, Phase.EXIT, Phase.EXIT, Phase.EXIT, Phase.EXIT)),
 			Map.entry("crt_power.json", List.of(Phase.ENTER, Phase.ENTER, Phase.ENTER, Phase.EXIT, Phase.EXIT, Phase.EXIT, Phase.EXIT)),
@@ -124,6 +126,7 @@ public class PresetTest {
 			for (int index : new int[] {0, 7}) {
 				assertRest(preset + " when the exit begins", AnimationEvaluator.evaluateAtTime(exit, 0.0F, index, 8));
 			}
+			assertUpright(preset + " when the exit begins", AnimationEvaluator.evaluateBodyAtTime(exit, 0.0F, 40.0F, 9.0F));
 		}
 	}
 
@@ -215,6 +218,7 @@ public class PresetTest {
 					assertEquals(pair + " hides the text when the exit begins", 1.0F, handover.opacity(), 0.001F);
 					assertRest(pair + " when the exit begins", handover);
 				}
+				assertUpright(pair + " when the exit begins", AnimationEvaluator.evaluateBodyAtTime(combined, exitStart, 40.0F, 9.0F));
 			}
 		}
 	}
@@ -265,6 +269,12 @@ public class PresetTest {
 		if (track instanceof AnimationDefinition.GlowTrack glow) {
 			return glow.from() == 0.0F;
 		}
+		if (track instanceof AnimationDefinition.SixtySevenTrack sixtySeven) {
+			// A swing starts halfway between its two leans, which is upright when they are opposite.
+			return sixtySeven.mode() == AnimationDefinition.SixtySevenMode.SWING
+				? sixtySeven.from() + sixtySeven.to() == 0.0F && sixtySeven.phase() == 0.0F
+				: sixtySeven.from() == 0.0F;
+		}
 		return true;
 	}
 
@@ -306,6 +316,10 @@ public class PresetTest {
 		assertEquals(what + " rotationX", 0.0F, java.lang.Math.abs(state.rotationX()) % 360.0F, 0.001F);
 		assertEquals(what + " rotationY", 0.0F, java.lang.Math.abs(state.rotationY()) % 360.0F, 0.001F);
 		assertEquals(what + " rotationZ", 0.0F, java.lang.Math.abs(state.rotationZ()) % 360.0F, 0.001F);
+	}
+
+	private static void assertUpright(String what, BodyTransform body) {
+		assertTrue(what + " leans the text", body.isIdentity());
 	}
 
 	@Test

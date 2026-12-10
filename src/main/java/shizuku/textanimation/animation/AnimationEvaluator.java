@@ -5,6 +5,8 @@ import shizuku.textanimation.animation.AnimationDefinition.GlowTrack;
 import shizuku.textanimation.animation.AnimationDefinition.RotateTrack;
 import shizuku.textanimation.animation.AnimationDefinition.ScaleScope;
 import shizuku.textanimation.animation.AnimationDefinition.ScaleTrack;
+import shizuku.textanimation.animation.AnimationDefinition.SixtySevenMode;
+import shizuku.textanimation.animation.AnimationDefinition.SixtySevenTrack;
 import shizuku.textanimation.animation.AnimationDefinition.Track;
 import shizuku.textanimation.animation.AnimationDefinition.TranslateTrack;
 import shizuku.textanimation.animation.AnimationDefinition.Vector;
@@ -33,9 +35,62 @@ public final class AnimationEvaluator {
 				case PhysicsFallTrack _ -> {
 					// Falling glyphs are real item entities; the display itself draws nothing for them.
 				}
+				case SixtySevenTrack _ -> {
+					// The whole text leans as one body; see evaluateBodyAtTime.
+				}
 			}
 		}
 		return transform;
+	}
+
+	public static BodyTransform evaluateBody(AnimationDefinition definition, float elapsedTicks, float textWidth, float textHeight) {
+		return evaluateBodyAtTime(definition, definition.timeAt(elapsedTicks), textWidth, textHeight);
+	}
+
+	/**
+	 * Evaluates the tracks that move the whole text as one body. They do not depend on the
+	 * grapheme, so every grapheme shares the result.
+	 *
+	 * @param textWidth the width of the text block in font pixels
+	 * @param textHeight the height of the text block in font pixels
+	 */
+	public static BodyTransform evaluateBodyAtTime(AnimationDefinition definition, float time, float textWidth, float textHeight) {
+		BodyTransform body = new BodyTransform();
+		for (Track track : definition.tracks()) {
+			if (track instanceof SixtySevenTrack sixtySeven) {
+				float amount = lean(sixtySeven, time);
+				// The text stretches first and leans on top of the stretched shape.
+				body.addStretch(sixtySeven, amount, textWidth, textHeight);
+				body.addShear(sixtySeven, amount, textWidth, textHeight);
+			}
+		}
+		return body;
+	}
+
+	/** How far the text leans at a moment of the timeline. */
+	private static float lean(SixtySevenTrack track, float time) {
+		float localTime = time - track.start();
+		if (track.mode() == SixtySevenMode.SWING) {
+			if (localTime < 0.0F || localTime > track.duration()) {
+				return 0.0F;
+			}
+			// The text swings between the two leans and crosses the middle of them at full speed,
+			// like a plank rocking on a pivot.
+			float cycles = localTime / track.duration() * track.frequency() + track.phase();
+			float wholeCycles = (float)Math.floor(cycles);
+			float easedCycle = track.easing().apply(cycles - wholeCycles);
+			float swing = (float)Math.sin((wholeCycles + easedCycle) * TWO_PI);
+			return (track.from() + track.to()) / 2.0F + (track.to() - track.from()) / 2.0F * swing;
+		}
+
+		float phase = Easing.clamp(localTime / track.duration());
+		float lean = lerp(track.from(), track.to(), track.easing().apply(phase));
+		if (localTime > 0.0F && localTime < track.duration()) {
+			// The wobble dies out as the track ends, so the text settles exactly on its final lean.
+			float wobble = (float)Math.sin(phase * track.frequency() * TWO_PI);
+			lean += track.spring() * wobble * (1.0F - track.decay().apply(phase));
+		}
+		return lean;
 	}
 
 	private static void applyFade(GlyphTransform transform, FadeTrack track, float time, int index, int count) {

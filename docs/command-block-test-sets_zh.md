@@ -17,11 +17,11 @@
 
 | 组 | 标签 | 连锁数 | 覆盖内容 |
 | --- | --- | --- | --- |
-| A | `tac_a` | 12 | 十二个内置预设放在 `text_animation`
-| B | `tac_b` | 12 | 十二个内置预设放在 `text_animation_exit`
-| C | `tac_c` | 12 | 入场预设与出场预设两两衔接 |
+| A | `tac_a` | 14 | 十四个内置预设放在 `text_animation`
+| B | `tac_b` | 14 | 十四个内置预设放在 `text_animation_exit`
+| C | `tac_c` | 14 | 入场预设与出场预设两两衔接
 | D | `tac_d` | 5 | 自定义定义、`role` 字段与单字段规则 |
-| E | `tac_e` | 9 | 七种轨道各一条，另加 `pivot` 与 `scope`
+| E | `tac_e` | 10 | 八种轨道各一条，另加 `pivot` 与 `scope`
 | F | `tac_f` | 5 | `property`, `amplitude`, `frequency`, `phase` |
 | G | `tac_g` | 26 | 26 种缓动曲线 |
 | H | `tac_h` | 5 | `order` 的五种取值 |
@@ -29,8 +29,9 @@
 | J | `tac_j` | 10 | `hold`, `detach`, `drop`, `lifetime`, `fade`, `jitter`, `drift`, `spin`, `initial_velocity`, `materialize`, `order` |
 | K | `tac_k` | 5 | 旧 JSON 文本、多行、混淆、字体样式、字素簇 |
 | L | `tac_l` | 6 | `see_through`, `background`, `default_background`, `shadow`, `text_opacity`, `alignment`, `line_width`, `billboard` |
+| M | `tac_m` | 10 | `67` 轨道的 `mode`、`direction`、`axis`、`anchor`、`stretch`、`from`、`to`、`spring`、`decay`、`frequency`、`phase`
 
-共 12 组、108 个连锁方块。
+共 13 组、130 个连锁方块。
 
 ## A 入场预设
 
@@ -56,6 +57,8 @@
 | 10 | `/summon text_display ~ ~2 ~ {text:{text:"CRT Power",color:"white"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"crt_power",Tags:["tac_a"]}` |
 | 11 | `/summon text_display ~ ~2 ~ {text:{text:"Channel Flip",color:"aqua"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"channel_flip",Tags:["tac_a"]}` |
 | 12 | `/summon text_display ~ ~2 ~ {text:{text:"Static Noise",color:"gray"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"static_noise",Tags:["tac_a"]}` |
+| 13 | `/summon text_display ~ ~2 ~ {text:{text:"67",color:"gold"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"67",Tags:["tac_a"]}` |
+| 14 | `/summon text_display ~ ~2 ~ {text:{text:"67 Swing",color:"aqua"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"67_swing",Tags:["tac_a"]}` |
 
 ## B 出场预设
 
@@ -81,6 +84,8 @@
 | 10 | `/summon text_display ~ ~2 ~ {text:{text:"CRT Power",color:"white"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation_exit:"crt_power",Tags:["tac_b"]}` | 收成一条横线，再缩成一个点后消失 |
 | 11 | `/summon text_display ~ ~2 ~ {text:{text:"Channel Flip",color:"aqua"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation_exit:"channel_flip",Tags:["tac_b"]}` | 闪白后瞬间消失 |
 | 12 | `/summon text_display ~ ~2 ~ {text:{text:"Static Noise",color:"gray"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation_exit:"static_noise",Tags:["tac_b"]}` | 抖动闪烁着渐隐 |
+| 13 | `/summon text_display ~ ~2 ~ {text:{text:"67",color:"gold"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation_exit:"67",Tags:["tac_b"]}` | 带着逐渐消失的晃动倾斜，随后整体淡出 |
+| 14 | `/summon text_display ~ ~2 ~ {text:{text:"67 Swing",color:"aqua"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation_exit:"67_swing",Tags:["tac_b"]}` | 在两个倾斜之间来回摇摆，同时整体淡出 |
 
 ## C 入场与出场组合
 
@@ -106,6 +111,8 @@
 | 10 | `/summon text_display ~ ~2 ~ {text:{text:"Noise Then Paper",color:"yellow"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"static_noise",text_animation_exit:"roll_paper",Tags:["tac_c"]}` | 像雪花一样抖动渐入，再从右向左逐字卷起 |
 | 11 | `/summon text_display ~ ~2 ~ {text:{text:"CRT Then Burn",color:"red"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"crt_power",text_animation_exit:"burn_light",Tags:["tac_c"]}` | 从一条亮线展开，再亮起光晕后渐隐 |
 | 12 | `/summon text_display ~ ~2 ~ {text:{text:"Flip Then Noise",color:"light_purple"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"channel_flip",text_animation_exit:"static_noise",Tags:["tac_c"]}` | 闪白切入，再抖动闪烁着渐隐 |
+| 13 | `/summon text_display ~ ~2 ~ {text:{text:"Lean Then Swing",color:"gold"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"67",text_animation_exit:"67_swing",Tags:["tac_c"]}` | 带着晃动倾斜并停稳，随后在两个倾斜之间摇摆并淡出 |
+| 14 | `/summon text_display ~ ~2 ~ {text:{text:"Swing Then Fall",color:"white"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"67_swing",text_animation_exit:"physics_fall",Tags:["tac_c"]}` | 在两个倾斜之间摇摆，随后字符逐个脱落成物品实体 |
 
 ## D 内联 JSON
 
@@ -146,6 +153,7 @@
 | 7 | `/summon text_display ~ ~2 ~ {text:{text:"Pivot",color:"yellow"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"scale","duration":30,"from":[1,0.05,1],"to":[1,1,1],"pivot":[0,-5],"easing":"out_back"}]}',Tags:["tac_e"]}` | 每个字符从上沿向下展开 |
 | 8 | `/summon text_display ~ ~2 ~ {text:{text:"Scope",color:"aqua"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"scale","duration":30,"from":[1,0.06,1],"to":[1,1,1],"scope":"text","easing":"out_expo"}]}',Tags:["tac_e"]}` | 整段文字从一条细横线展开 |
 | 9 | `/summon text_display ~ ~2 ~ {text:{text:"Physics",color:"white"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"physics_fall","duration":80,"stagger":10,"hold":20,"detach":8,"drop":18,"lifetime":60,"fade":12}]}',Tags:["tac_e"]}` | 逐字脱落为物品实体 |
+| 10 | `/summon text_display ~ ~2 ~ {text:{text:"67",color:"gold"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"67","duration":60,"mode":"swing","from":-0.3,"to":0.3}]}',Tags:["tac_e"]}` | 整段文字作为一个整体倾斜，在两个倾斜之间摇摆 |
 
 ## F 波属性与相位
 
@@ -301,3 +309,25 @@
 | 5 | `/summon text_display ~ ~2 ~ {text:{text:"A line long enough to wrap around the display width",color:"green"},billboard:center,alignment:left,see_through:false,text_opacity:255,background:0,default_background:0b,line_width:120,text_animation:"typewriter",Tags:["tac_l"]}` | 文字靠左，按行宽换行 |
 | 6 | `/summon text_display ~ ~2 ~ {text:{text:"Fixed",color:"light_purple"},billboard:fixed,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"physics_fall",Tags:["tac_l"]}` | 不朝向相机时的落地与平躺 |
 
+## M 67 参数
+
+`67` 轨道把整段文字当作一个整体移动：每个点沿 `direction` 滑动的距离，等于它沿 `axis` 到支点的距离。`anchor` 以字体像素为单位，把支点从文字中心移开。transition 从 `from` 过渡到 `to`，可以叠加弹簧晃动；swing 在轨道持续期间在 `from` 与 `to` 之间来回摇摆。
+
+脉冲方块：
+
+```mcfunction
+/kill @e[type=text_display,tag=tac_m]
+```
+
+| # | 连锁命令 | 预期 |
+| --- | --- | --- |
+| 1 | `/summon text_display ~ ~2 ~ {text:{text:"Centre",color:"gold"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"67","duration":60,"mode":"swing","from":-0.2,"to":0.2}]}',Tags:["tac_m"]}` | 文字绕中心摇摆，右侧上下摆动 |
+| 2 | `/summon text_display ~ ~2 ~ {text:{text:"Left Pivot",color:"aqua"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"67","duration":60,"mode":"swing","from":-0.2,"to":0.2,"anchor":[-20,0]}]}',Tags:["tac_m"]}` | 支点位于左边缘，整段文字以该边缘为轴摆动 |
+| 3 | `/summon text_display ~ ~2 ~ {text:{text:"Sideways",color:"yellow"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"67","duration":60,"mode":"swing","from":-0.3,"to":0.3,"direction":[1,0,0]}]}',Tags:["tac_m"]}` | 文字向两侧倾斜：顶部先向右，再向左 |
+| 4 | `/summon text_display ~ ~2 ~ {text:{text:"Forward",color:"light_purple"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"67","duration":60,"mode":"swing","from":-0.3,"to":0.3,"direction":[0,0,1]}]}',Tags:["tac_m"]}` | 文字向自身平面外倾斜，右侧前后摆动 |
+| 5 | `/summon text_display ~ ~2 ~ {text:{text:"Axis",color:"green"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"67","duration":60,"mode":"swing","from":-0.3,"to":0.3,"direction":[1,0,0],"axis":[0,1]}]}',Tags:["tac_m"]}` | 轴的方向相反：底部向右倾斜，顶部向左倾斜 |
+| 6 | `/summon text_display ~ ~2 ~ {text:{text:"Transition",color:"red"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":30,"ping_pong":true,"tracks":[{"type":"67","duration":30,"mode":"transition","from":0,"to":0.4,"easing":"in_out_sine"}]}',Tags:["tac_m"]}` | 右侧下沉到 0.4 的倾斜度，再返回 |
+| 7 | `/summon text_display ~ ~2 ~ {text:{text:"Spring",color:"white"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"67","duration":30,"spring":0.5,"decay":"linear","frequency":2}]}',Tags:["tac_m"]}` | 文字像弹板一样晃动两次后回正 |
+| 8 | `/summon text_display ~ ~2 ~ {text:{text:"Fast Phase",color:"dark_purple"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"67","duration":60,"mode":"swing","from":-0.2,"to":0.2,"frequency":2,"phase":0.25}]}',Tags:["tac_m"]}` | 每个循环摇摆两次，从远端倾斜开始 |
+| 9 | `/summon text_display ~ ~2 ~ {text:{text:"Stretch",color:"gold"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"67","duration":60,"mode":"swing","from":-0.2,"to":0.2,"stretch":[0.5,0,0]}]}',Tags:["tac_m"]}` | 文字随倾斜横向拉长与缩短，支点不动 |
+| 10 | `/summon text_display ~ ~2 ~ {text:{text:"Uniform Stretch",color:"blue"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"67","duration":60,"mode":"swing","from":-0.2,"to":0.2,"stretch":0.5}]}',Tags:["tac_m"]}` | 文字随倾斜在三个轴上同时放大与缩小 |

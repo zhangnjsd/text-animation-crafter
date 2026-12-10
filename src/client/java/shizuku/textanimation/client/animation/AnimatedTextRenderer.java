@@ -14,6 +14,7 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -28,6 +29,7 @@ import net.minecraft.world.phys.Vec3;
 
 import shizuku.textanimation.animation.AnimationDefinition;
 import shizuku.textanimation.animation.AnimationEvaluator;
+import shizuku.textanimation.animation.BodyTransform;
 import shizuku.textanimation.animation.GlyphOrientation;
 import shizuku.textanimation.animation.GlyphTransform;
 import shizuku.textanimation.animation.PhysicsFallTrack;
@@ -106,10 +108,17 @@ public final class AnimatedTextRenderer {
 			submitBackground(font, poseStack, submitNodeCollector, -1.0F, -1.0F, width, height, backgroundColor, displayMode, lightCoords);
 		}
 
+		// The tracks that move the whole text as one body bend the text only, never its background.
+		BodyTransform body = AnimationEvaluator.evaluateBodyAtTime(animation, animationTime, width, height);
+		Matrix4f bodyPose = body.isIdentity() ? null : new Matrix4f(body.pose());
+		if (bodyPose != null) {
+			pose.mul(bodyPose);
+		}
+
 		if (physicsTrack != null) {
 			submitFallingGlyphs(
 				animatedState, animation, physicsTrack, animationTime, lines, alignment, width, glyphCount,
-				textPose, minecraft, font, textOpacity & 0xFF, shadow, displayMode, poseStack, submitNodeCollector, lightCoords
+				textPose, bodyPose, minecraft, font, textOpacity & 0xFF, shadow, displayMode, poseStack, submitNodeCollector, lightCoords
 			);
 			return true;
 		}
@@ -179,6 +188,7 @@ public final class AnimatedTextRenderer {
 		int width,
 		int glyphCount,
 		Matrix4f textPose,
+		@Nullable Matrix4f bodyPose,
 		Minecraft minecraft,
 		Font font,
 		int baseAlpha,
@@ -210,6 +220,8 @@ public final class AnimatedTextRenderer {
 		double yawRadians = Math.toRadians(yawDegrees);
 		double driftX = track.drift().x() * Math.cos(yawRadians) + track.drift().z() * Math.sin(yawRadians);
 		double driftZ = -track.drift().x() * Math.sin(yawRadians) + track.drift().z() * Math.cos(yawRadians);
+		// A released grapheme starts where the leaning text drew it, but keeps the upright orientation of the display.
+		Matrix4f itemPose = bodyPose == null ? textPose : new Matrix4f(textPose).mul(bodyPose);
 
 		int glyphIndex = 0;
 		float textCenterX = width / 2.0F;
@@ -242,7 +254,7 @@ public final class AnimatedTextRenderer {
 					if (tracker.needsSpawn(currentGlyphIndex)
 						&& spawnGlyphItem(
 							track, atom, transform, centerX, pivotY, baseAlpha, shadow, displayMode, tracker, currentGlyphIndex,
-							textPose, cameraPosition, displayScale, yawDegrees, driftX, driftZ
+							textPose, itemPose, cameraPosition, displayScale, yawDegrees, driftX, driftZ
 						)) {
 						tracker.markPending(currentGlyphIndex);
 					}
@@ -336,6 +348,7 @@ public final class AnimatedTextRenderer {
 		GlyphSpawnTracker tracker,
 		int glyphIndex,
 		@NonNull Matrix4f textPose,
+		@NonNull Matrix4f itemPose,
 		@NonNull Vec3 cameraPosition,
 		float displayScale,
 		float yawDegrees,
@@ -353,7 +366,7 @@ public final class AnimatedTextRenderer {
 		Vector3f local = new Vector3f(centerX, pivotY - GLYPH_HALF_HEIGHT, 0.0F);
 		Matrix4fc heldTrackPose = Objects.requireNonNull(releasePose.mul(trackMatrix));
 		heldTrackPose.transformPosition(local);
-		Vector3f center = toWorld(textPose, local.x, local.y, local.z, cameraPosition);
+		Vector3f center = toWorld(itemPose, local.x, local.y, local.z, cameraPosition);
 		if (!isFinite(center)) {
 			return false;
 		}

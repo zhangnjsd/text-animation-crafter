@@ -270,8 +270,16 @@ public class CommandBlockSetsTest {
 	public void theSetsCoverEveryTrackType() throws Exception {
 		String commands = String.join("\n", commandsOf("E"));
 		for (AnimationDefinition.TrackType type : AnimationDefinition.TrackType.values()) {
-			String id = type.name().toLowerCase(Locale.ROOT);
-			assertTrue("set E misses track type " + id, commands.contains("\"type\":\"" + id + "\""));
+			assertTrue("set E misses track type " + type.id(), commands.contains("\"type\":\"" + type.id() + "\""));
+		}
+	}
+
+	@Test
+	public void theSetsCoverTheSixtySevenFields() throws Exception {
+		String commands = String.join("\n", commandsOf("M"));
+		for (String key : List.of("\"type\":\"67\"", "\"mode\":\"transition\"", "\"mode\":\"swing\"", "\"direction\":",
+			"\"axis\":", "\"anchor\":", "\"stretch\":", "\"from\":", "\"to\":", "\"spring\":", "\"decay\":", "\"frequency\":", "\"phase\":")) {
+			assertTrue("set M misses " + key, commands.contains(key));
 		}
 	}
 

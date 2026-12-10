@@ -67,6 +67,8 @@ Available presets:
 | `crt_power` | Opens the whole text from a bright horizontal line, then collapses it into a line and a dot |
 | `channel_flip` | Cuts in with a flash, then flashes and cuts out |
 | `static_noise` | Flickers in like static, then jitters and fades out |
+| `67` | Leans the whole text with a wobble that settles upright, then leans it again and fades out |
+| `67_swing` | Rocks the whole text between two leans and fades out |
 
 Preset IDs use the `text-animation-crafter` namespace by default. You can also write them as `profile:fade_up` or `text-animation-crafter:fade_up`.
 
@@ -119,6 +121,8 @@ Built-in presets label their tracks, so the same preset can serve as an entrance
 | `crt_power` | Open from a line | Collapse into a line and a dot |
 | `channel_flip` | Cut in with a flash | Flash and cut out |
 | `static_noise` | Flicker in | Jitter and fade out |
+| `67` | Fade in and lean with a wobble that settles upright | Lean with a wobble that settles upright, then fade out |
+| `67_swing` | Fade in | Rock between two leans and fade out; the swing plays in both roles |
 
 To use only part of a preset, copy its JSON into an inline definition and keep the tracks you want.
 
@@ -165,7 +169,7 @@ All tracks share these fields:
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
-| `type` | String | Required | `fade`, `translate`, `scale`, `rotate`, `wave`, `glow`, or `physics_fall` |
+| `type` | String | Required | `fade`, `translate`, `scale`, `rotate`, `wave`, `glow`, `physics_fall`, or `67` |
 | `start` | Number | `0` | Track start time, in ticks |
 | `duration` | Number | Top-level duration | Track duration |
 | `stagger` | Number | `0` | Total delay from the first character to the last |
@@ -277,6 +281,33 @@ The three components are angles in degrees around the X, Y, and Z axes. Multiple
 ```
 
 `property` can be `translate`, `scale`, `rotate`, or `opacity`. `frequency` is the number of cycles over the track duration; `phase` is the cycle phase, in the range from 0 to 1. The wave is active only within the track's time range. The transform is cut back to zero at the track boundary, so choose `frequency` and `phase` with that boundary in mind.
+
+### 67
+
+```json
+{
+	"type": "67",
+	"mode": "swing",
+	"start": 0,
+	"duration": 36,
+	"direction": [0, 1, 0],
+	"axis": [1, 0],
+	"anchor": [-10, 0],
+	"stretch": [0.5, 0, 0],
+	"from": -0.14,
+	"to": 0.14,
+	"frequency": 2
+}
+```
+
+A `67` track moves the whole text as one body, the way a plank rocks on a pivot: every point slides along `direction` by its distance from the pivot along `axis`. By default the text leans instead of stretching and keeps its area. `direction` is a unit vector in font space, where positive Y points downward, and defaults to `[0, 1, 0]`. `axis` lies in the plane of the text and defaults to the in-plane direction that lies across `direction`; it must not be parallel to `direction`. `anchor` moves the pivot away from the centre of the text, in font pixels. `stretch` makes the text deform with the lean: for every unit of lean the text stretches along its own axes by that much, by `1 + stretch × lean` in total, and the pivot stays in place. `stretch` takes a single number for all three axes or one number per axis (X right, Y down, Z forward) and defaults to `0`. A negative lean shortens the text. The background of the display stays where it is. `stagger` and `order` have no effect, because the text moves as a whole.
+
+`mode` is `transition` or `swing`:
+
+- A transition, the default, goes from the lean `from` to the lean `to` and follows `easing`. `spring` adds a wobble of that amplitude which runs `frequency` times and is reduced to nothing by the `decay` curve (default `out_quad`) before the transition ends. After the track the text stays at `to`.
+- A swing rocks between the leans `from` and `to` for as long as the track lasts, `frequency` times in total, and starts `phase` of a cycle in. With opposite `from` and `to` and a `phase` of `0`, the text is upright at both ends of the track. `spring` and `decay` do not apply.
+
+Several `67` tracks are applied in the order they are listed.
 
 ### Physics Fall
 

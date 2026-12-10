@@ -300,6 +300,12 @@ public record AnimationDefinition(
 				physics.hold(), physics.detach(), physics.drop(), physics.lifetime(), physics.fade(),
 				physics.jitter(), physics.animationPhase()
 			);
+			case SixtySevenTrack sixtySeven -> new SixtySevenTrack(
+				start, sixtySeven.duration(), sixtySeven.stagger(), sixtySeven.order(), sixtySeven.easing(),
+				sixtySeven.direction(), sixtySeven.axis(), sixtySeven.anchor(),
+				sixtySeven.from(), sixtySeven.to(), sixtySeven.mode(), sixtySeven.spring(), sixtySeven.decay(),
+				sixtySeven.frequency(), sixtySeven.phase(), sixtySeven.stretch(), sixtySeven.animationPhase()
+			);
 		};
 	}
 
@@ -367,6 +373,7 @@ public record AnimationDefinition(
 				yield new WaveTrack(start, duration, stagger, order, easing, property, amplitude, frequency, wavePhase, animationPhase);
 			}
 			case "physics_fall" -> parsePhysicsFall(object, path, start, defaultDuration, stagger, order, easing, animationPhase);
+			case "67" -> parseSixtySeven(object, path, start, duration, stagger, order, easing, animationPhase);
 			default -> throw new IllegalArgumentException(path + " has unknown type: " + typeId);
 		};
 	}
@@ -456,6 +463,79 @@ public record AnimationDefinition(
 			alpha(fromOpacity, path + ".materialize.from_opacity"),
 			alpha(toOpacity, path + ".materialize.to_opacity")
 		);
+	}
+
+	private static Track parseSixtySeven(
+		JsonObject object,
+		String path,
+		float start,
+		float duration,
+		float stagger,
+		AnimationOrder order,
+		Easing easing,
+		Phase animationPhase
+	) {
+		if (stagger != 0.0F) {
+			throw new IllegalArgumentException(path + ".stagger has no effect: a 67 track moves the whole text as one body");
+		}
+		SixtySevenMode mode = SixtySevenMode.fromId(string(object, "mode", "transition"), path + ".mode");
+		Vector direction = unit(vector(object, "direction", new Vector(0.0F, 1.0F, 0.0F), false), path + ".direction");
+		Vector axis = sixtySevenAxis(object, path, direction);
+		Vector anchor = point(object, "anchor", Vector.ZERO, path + ".anchor");
+		Vector stretch = vector(object, "stretch", Vector.ZERO, true);
+		float from = number(object, "from", 0.0F);
+		float to = number(object, "to", 0.0F);
+		float spring = number(object, "spring", 0.0F);
+		nonNegative(spring, path + ".spring");
+		Easing decay = Easing.fromId(string(object, "decay", "out_quad"));
+		float frequency = number(object, "frequency", 1.0F);
+		positive(frequency, path + ".frequency");
+		float swingPhase = alpha(number(object, "phase", 0.0F), path + ".phase");
+		if (mode == SixtySevenMode.SWING) {
+			if (present(object, "spring") || present(object, "decay")) {
+				throw new IllegalArgumentException(path + ".spring and " + path + ".decay only apply when the mode is transition");
+			}
+		} else if (present(object, "phase")) {
+			throw new IllegalArgumentException(path + ".phase only applies when the mode is swing");
+		}
+		return new SixtySevenTrack(
+			start, duration, stagger, order, easing,
+			direction, axis, anchor, from, to, mode, spring, decay, frequency, swingPhase, stretch,
+			animationPhase
+		);
+	}
+
+	private static Vector sixtySevenAxis(JsonObject object, String path, Vector direction) {
+		Vector axis = point(object, "axis", null, path + ".axis");
+		if (axis == null) {
+			// By default the displacement grows along the in-plane direction that lies across the
+			// direction of the displacement, so that the text slants instead of stretching.
+			float planar = (float)Math.sqrt(direction.x() * direction.x() + direction.y() * direction.y());
+			axis = planar > 1.0E-6F
+				? new Vector(direction.y() / planar, -direction.x() / planar, 0.0F)
+				: new Vector(1.0F, 0.0F, 0.0F);
+		} else {
+			axis = unit(axis, path + ".axis");
+		}
+		float crossX = -direction.z() * axis.y();
+		float crossY = direction.z() * axis.x();
+		float crossZ = direction.x() * axis.y() - direction.y() * axis.x();
+		if (crossX * crossX + crossY * crossY + crossZ * crossZ < 1.0E-10F) {
+			throw new IllegalArgumentException(path + ".direction must not be parallel to " + path + ".axis");
+		}
+		return axis;
+	}
+
+	private static Vector unit(Vector vector, String path) {
+		float length = (float)Math.sqrt(vector.x() * vector.x() + vector.y() * vector.y() + vector.z() * vector.z());
+		if (!Float.isFinite(length) || length < 1.0E-6F) {
+			throw new IllegalArgumentException(path + " must not be a zero vector");
+		}
+		return new Vector(vector.x() / length, vector.y() / length, vector.z() / length);
+	}
+
+	private static boolean present(JsonObject object, String key) {
+		return object.has(key) && !object.get(key).isJsonNull();
 	}
 
 	private static Vector vector(JsonObject object, String key, Vector defaultValue, boolean allowScalar) {
@@ -584,7 +664,7 @@ public record AnimationDefinition(
 		return element.getAsBoolean();
 	}
 
-	public sealed interface Track permits FadeTrack, TranslateTrack, ScaleTrack, RotateTrack, WaveTrack, GlowTrack, PhysicsFallTrack {
+	public sealed interface Track permits FadeTrack, TranslateTrack, ScaleTrack, RotateTrack, WaveTrack, GlowTrack, PhysicsFallTrack, SixtySevenTrack {
 		TrackType type();
 
 		float start();
@@ -605,13 +685,44 @@ public record AnimationDefinition(
 	}
 
 	public enum TrackType {
-		FADE,
-		TRANSLATE,
-		SCALE,
-		ROTATE,
-		WAVE,
-		GLOW,
-		PHYSICS_FALL
+		FADE("fade"),
+		TRANSLATE("translate"),
+		SCALE("scale"),
+		ROTATE("rotate"),
+		WAVE("wave"),
+		GLOW("glow"),
+		PHYSICS_FALL("physics_fall"),
+		SIXTY_SEVEN("67");
+
+		private final String id;
+
+		TrackType(String id) {
+			this.id = id;
+		}
+
+		/** The value of the {@code type} property of a track of this kind. */
+		public String id() {
+			return id;
+		}
+	}
+
+	/**
+	 * How a 67 track moves the text: from one lean to another, or back and forth between two leans
+	 * for as long as the track lasts.
+	 */
+	public enum SixtySevenMode {
+		TRANSITION,
+		SWING;
+
+		public static SixtySevenMode fromId(String id, String path) {
+			String normalized = id.toLowerCase(Locale.ROOT).replace('-', '_');
+			for (SixtySevenMode mode : values()) {
+				if (mode.name().toLowerCase(Locale.ROOT).equals(normalized)) {
+					return mode;
+				}
+			}
+			throw new IllegalArgumentException(path + " has unknown mode: " + id);
+		}
 	}
 
 	/** What a scale track moves: the grapheme alone, or the grapheme together with its place in the text. */
@@ -765,6 +876,52 @@ public record AnimationDefinition(
 		@Override
 		public TrackType type() {
 			return TrackType.WAVE;
+		}
+	}
+
+	/**
+	 * The whole text leans as one body, like a plank rocking on a pivot. Every point moves by its
+	 * distance from the pivot along the axis, in the direction of the displacement.
+	 *
+	 * @param direction where the displaced part of the text moves, as a unit vector in font space
+	 *                  (Y points down)
+	 * @param axis the direction along which the displacement grows, as a unit vector in the plane of
+	 *             the text
+	 * @param anchor the pivot that stays in place, in font pixels from the centre of the text;
+	 *               negative Y is up
+	 * @param from the lean at the start of a transition, or one of the two leans a swing goes between
+	 * @param to the lean a transition settles on, or the other lean a swing goes between
+	 * @param mode whether the text goes from one lean to another, or swings between two leans
+	 * @param spring the amplitude of the wobble added to a transition
+	 * @param decay the curve that reduces the wobble to nothing as the transition ends
+	 * @param frequency how many times the text wobbles or swings while the track lasts
+	 * @param phase where in its swing the text starts when the mode is swing, between 0 and 1
+	 * @param stretch how much the text stretches along its own axes for every unit of lean, as a
+	 *                single number for all three axes or as one number per axis (X right, Y down,
+	 *                Z forward); the anchor stays in place
+	 */
+	public record SixtySevenTrack(
+		float start,
+		float duration,
+		float stagger,
+		AnimationOrder order,
+		Easing easing,
+		Vector direction,
+		Vector axis,
+		Vector anchor,
+		float from,
+		float to,
+		SixtySevenMode mode,
+		float spring,
+		Easing decay,
+		float frequency,
+		float phase,
+		Vector stretch,
+		Phase animationPhase
+	) implements Track {
+		@Override
+		public TrackType type() {
+			return TrackType.SIXTY_SEVEN;
 		}
 	}
 }

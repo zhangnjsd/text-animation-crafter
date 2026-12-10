@@ -1,0 +1,39 @@
+{
+	"version": 1,
+	"duration": 80,
+	"loop": true,
+	"tracks": [
+		{
+			"type": "fade",
+			"role": "enter",
+			"start": 0,
+			"duration": 8,
+			"order": "forward",
+			"easing": "out_quad",
+			"from": 0,
+			"to": 1
+		},
+		{
+			"type": "67",
+			"start": 0,
+			"duration": 80,
+			"mode": "swing",
+			"direction": [0, 1, 0],
+			"anchor": [-10, 0],
+			"stretch": [0.5, 0, 0],
+			"from": -0.14,
+			"to": 0.14,
+			"frequency": 2
+		},
+		{
+			"type": "fade",
+			"role": "exit",
+			"start": 68,
+			"duration": 12,
+			"order": "forward",
+			"easing": "in_quad",
+			"from": 1,
+			"to": 0
+		}
+	]
+}

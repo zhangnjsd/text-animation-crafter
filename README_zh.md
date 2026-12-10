@@ -65,6 +65,8 @@ Minecraft 26.3 的展示实体文本使用文本组件 NBT，不再把 JSON 字�
 | `crt_power` | 整段文字从一条亮线展开，结束时收成横线，再缩成一个点 |
 | `channel_flip` | 闪白切入，结束时闪白后瞬间消失 |
 | `static_noise` | 抖动闪烁着渐入，如同雪花屏，结束时抖动渐隐 |
+| `67` | 整段文字带着晃动倾斜并回正，随后再次倾斜并淡出 |
+| `67_swing` | 整段文字在两个倾斜之间来回摇摆并淡出 |
 
 预设 ID 默认使用 `text-animation-crafter` 命名空间，也可以写成 `profile:fade_up` 或 `text-animation-crafter:fade_up`。
 
@@ -117,6 +119,8 @@ Minecraft 26.3 的展示实体文本使用文本组件 NBT，不再把 JSON 字�
 | `crt_power` | 从横线展开 | 收成横线再缩成点 |
 | `channel_flip` | 闪白切入 | 闪白后消失 |
 | `static_noise` | 抖动渐入 | 抖动渐隐 |
+| `67` | 淡入，并带着晃动倾斜直至回正 | 带着晃动倾斜直至回正，然后淡出 |
+| `67_swing` | 淡入 | 在两个倾斜之间摇摆并淡出；摇摆轨道在两种角色下都播放 |
 
 只取预设的一部分时，把它的 JSON 复制为内联定义，保留需要的轨道即可。
 
@@ -163,7 +167,7 @@ Minecraft 26.3 的展示实体文本使用文本组件 NBT，不再把 JSON 字�
 
 | 字段 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `type` | 字符串 | 必填 | `fade`、`translate`、`scale`、`rotate`、`wave`、`glow` 或 `physics_fall` |
+| `type` | 字符串 | 必填 | `fade`、`translate`、`scale`、`rotate`、`wave`、`glow`、`physics_fall` 或 `67` |
 | `start` | 数字 | `0` | 轨道开始时间，单位为 tick |
 | `duration` | 数字 | 顶层时长 | 轨道持续时间 |
 | `stagger` | 数字 | `0` | 第一个字符到最后一个字符的总延迟 |
@@ -275,6 +279,33 @@ Minecraft 26.3 的展示实体文本使用文本组件 NBT，不再把 JSON 字�
 ```
 
 `property` 可选 `translate`、`scale`、`rotate` 或 `opacity`。`frequency` 是轨道时长内的周期数，`phase` 是周期相位，范围为 0 到 1。波形只在该轨道的时间范围内生效。轨道结束时变换会直接归零，因此选择 `frequency` 和 `phase` 时需要考虑这个边界。
+
+### 67
+
+```json
+{
+	"type": "67",
+	"mode": "swing",
+	"start": 0,
+	"duration": 36,
+	"direction": [0, 1, 0],
+	"axis": [1, 0],
+	"anchor": [-10, 0],
+	"stretch": [0.5, 0, 0],
+	"from": -0.14,
+	"to": 0.14,
+	"frequency": 2
+}
+```
+
+`67` 轨道把整段文字当作一个整体移动，就像木板绕支点摆动：每个点沿 `direction` 滑动的距离，等于它沿 `axis` 到支点的距离。默认情况下文字只倾斜不拉伸，面积保持不变。`direction` 是字体空间中的单位向量，Y 轴正方向朝下，默认 `[0, 1, 0]`。`axis` 位于文字所在平面内，默认取平面内与 `direction` 垂直的方向，不能与 `direction` 平行。`anchor` 以字体像素为单位，把支点从文字中心移开。`stretch` 让文字随倾斜一起变形：倾斜度每增加 1，文字沿自身坐标轴的伸长比例就增加对应的数值，合计为 `1 + stretch × 倾斜度`，支点保持不动。`stretch` 可以写一个数（三个轴同时变化）或三个数（X 向右、Y 向下、Z 向前），默认 `0`。倾斜度为负时文字随之缩短。展示实体的背景保持原位。`stagger` 与 `order` 不起作用，因为文字是整体移动的。
+
+`mode` 可选 `transition` 或 `swing`：
+
+- `transition`（默认）从倾斜度 `from` 过渡到 `to`，并遵循 `easing`。`spring` 会叠加振幅为该值的晃动，在轨道内晃动 `frequency` 次，并在过渡结束前被 `decay` 曲线（默认 `out_quad`）衰减到零。轨道结束后文字停在 `to`。
+- `swing` 在轨道持续期间在倾斜度 `from` 与 `to` 之间来回摇摆，共摇摆 `frequency` 次，并从周期的 `phase` 处开始。当 `from` 与 `to` 互为相反数且 `phase` 为 `0` 时，文字在轨道两端都是端正的。`spring` 与 `decay` 不适用于摇摆。
+
+多个 `67` 轨道按书写顺序依次叠加。
 
 ### 物理落下
 
