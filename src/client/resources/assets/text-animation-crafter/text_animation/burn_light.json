@@ -1,0 +1,88 @@
+{
+	"version": 1,
+	"duration": 180,
+	"loop": true,
+	"tracks": [
+		{
+			"type": "fade",
+			"role": "enter",
+			"start": 0,
+			"duration": 2,
+			"stagger": 40,
+			"order": "forward",
+			"easing": "out_quad",
+			"from": 0,
+			"to": 1
+		},
+		{
+			"type": "scale",
+			"role": "enter",
+			"start": 0,
+			"duration": 10,
+			"stagger": 40,
+			"order": "forward",
+			"easing": "out_expo",
+			"from": 1.8,
+			"to": 1
+		},
+		{
+			"type": "glow",
+			"role": "enter",
+			"start": 0,
+			"duration": 18,
+			"stagger": 40,
+			"order": "forward",
+			"easing": "out_quad",
+			"from": 1,
+			"to": 0,
+			"radius": 0.45
+		},
+		{
+			"type": "wave",
+			"property": "scale",
+			"role": "enter",
+			"start": 0,
+			"duration": 16,
+			"stagger": 40,
+			"order": "forward",
+			"easing": "linear",
+			"amplitude": [0.25, 0.25, 0],
+			"frequency": 0.5,
+			"phase": 0
+		},
+		{
+			"type": "glow",
+			"role": "exit",
+			"start": 110,
+			"duration": 4,
+			"stagger": 20,
+			"order": "forward",
+			"easing": "out_quad",
+			"from": 0,
+			"to": 1,
+			"radius": 0.45
+		},
+		{
+			"type": "scale",
+			"role": "exit",
+			"start": 110,
+			"duration": 14,
+			"stagger": 20,
+			"order": "forward",
+			"easing": "in_quad",
+			"from": 1,
+			"to": 1.35
+		},
+		{
+			"type": "fade",
+			"role": "exit",
+			"start": 112,
+			"duration": 10,
+			"stagger": 20,
+			"order": "forward",
+			"easing": "in_quad",
+			"from": 1,
+			"to": 0
+		}
+	]
+}

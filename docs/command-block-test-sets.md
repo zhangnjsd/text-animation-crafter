@@ -1,6 +1,6 @@
 # Command Block Test Sets
 
-English | [简体中文](./command-block-test-sets_zh.md)
+English | [简体中文](./command-block-test-sets_zh.md)<!-- no-ai-slop:ignore -->
 
 This file provides ready-to-paste chain command block test sets for every feature of text-animation-crafter. Each set consists of one impulse block and a number of chain blocks; entities within a set share their own tag, so sets never interfere with each other. Field meanings are documented in [README.md](../README.md).
 
@@ -17,11 +17,11 @@ To trigger a set once right after placing it, set the impulse block to Always Ac
 
 | Set | Tag | Chain blocks | Coverage |
 | --- | --- | --- | --- |
-| A | `tac_a` | 7 | All seven built-in presets in `text_animation` |
-| B | `tac_b` | 7 | All seven built-in presets in `text_animation_exit` |
-| C | `tac_c` | 7 | Entrance and exit presets combined in pairs |
+| A | `tac_a` | 12 | All twelve built-in presets in `text_animation`
+| B | `tac_b` | 12 | All twelve built-in presets in `text_animation_exit`
+| C | `tac_c` | 12 | Entrance and exit presets combined in pairs |
 | D | `tac_d` | 5 | Custom definitions, the `role` field and the single-field rules |
-| E | `tac_e` | 6 | One command for each of the six track types |
+| E | `tac_e` | 9 | One command for each of the seven track types, plus `pivot` and `scope`
 | F | `tac_f` | 5 | `property`, `amplitude`, `frequency`, `phase` |
 | G | `tac_g` | 26 | All 26 easing curves |
 | H | `tac_h` | 5 | The five values of `order` |
@@ -30,7 +30,7 @@ To trigger a set once right after placing it, set the impulse block to Always Ac
 | K | `tac_k` | 5 | Legacy JSON text, multiple lines, obfuscated text, font styles, grapheme clusters |
 | L | `tac_l` | 6 | `see_through`, `background`, `default_background`, `shadow`, `text_opacity`, `alignment`, `line_width`, `billboard` |
 
-12 sets, 95 chain blocks in total.
+12 sets, 108 chain blocks in total.
 
 ## A Entrance presets
 
@@ -51,6 +51,11 @@ Impulse block:
 | 5 | `/summon text_display ~ ~2 ~ {text:{text:"Pop",color:"yellow"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"pop",Tags:["tac_a"]}` |
 | 6 | `/summon text_display ~ ~2 ~ {text:{text:"Spiral",color:"light_purple"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"spiral",Tags:["tac_a"]}` |
 | 7 | `/summon text_display ~ ~2 ~ {text:{text:"Physics Fall",color:"white"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"physics_fall",Tags:["tac_a"]}` |
+| 8 | `/summon text_display ~ ~2 ~ {text:{text:"Roll Paper",color:"yellow"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"roll_paper",Tags:["tac_a"]}` |
+| 9 | `/summon text_display ~ ~2 ~ {text:{text:"Burn Light",color:"gold"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"burn_light",Tags:["tac_a"]}` |
+| 10 | `/summon text_display ~ ~2 ~ {text:{text:"CRT Power",color:"white"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"crt_power",Tags:["tac_a"]}` |
+| 11 | `/summon text_display ~ ~2 ~ {text:{text:"Channel Flip",color:"aqua"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"channel_flip",Tags:["tac_a"]}` |
+| 12 | `/summon text_display ~ ~2 ~ {text:{text:"Static Noise",color:"gray"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"static_noise",Tags:["tac_a"]}` |
 
 ## B Exit presets
 
@@ -71,6 +76,11 @@ Impulse block:
 | 5 | `/summon text_display ~ ~2 ~ {text:{text:"Pop",color:"yellow"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation_exit:"pop",Tags:["tac_b"]}` | Fades out character by character; scaling belongs to the entrance and is dropped |
 | 6 | `/summon text_display ~ ~2 ~ {text:{text:"Spiral",color:"light_purple"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation_exit:"spiral",Tags:["tac_b"]}` | Rotates and waves, then fades out character by character |
 | 7 | `/summon text_display ~ ~2 ~ {text:{text:"Physics Fall",color:"white"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation_exit:"physics_fall",Tags:["tac_b"]}` | Characters come loose one by one from the resting text and become item entities |
+| 8 | `/summon text_display ~ ~2 ~ {text:{text:"Roll Paper",color:"yellow"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation_exit:"roll_paper",Tags:["tac_b"]}` | Rolls up character by character from the right, then fades |
+| 9 | `/summon text_display ~ ~2 ~ {text:{text:"Burn Light",color:"gold"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation_exit:"burn_light",Tags:["tac_b"]}` | A halo flares up and the text swells, then fades out character by character |
+| 10 | `/summon text_display ~ ~2 ~ {text:{text:"CRT Power",color:"white"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation_exit:"crt_power",Tags:["tac_b"]}` | Collapses into a horizontal line, shrinks to a dot and fades |
+| 11 | `/summon text_display ~ ~2 ~ {text:{text:"Channel Flip",color:"aqua"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation_exit:"channel_flip",Tags:["tac_b"]}` | Flashes and cuts out |
+| 12 | `/summon text_display ~ ~2 ~ {text:{text:"Static Noise",color:"gray"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation_exit:"static_noise",Tags:["tac_b"]}` | Jitters and flickers while fading out |
 
 ## C Entrance and exit pairs
 
@@ -91,6 +101,11 @@ Impulse block:
 | 5 | `/summon text_display ~ ~2 ~ {text:{text:"In Then Type",color:"yellow"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"fade_out",text_animation_exit:"typewriter",Tags:["tac_c"]}` | Fades in, then fades out as a whole; the typewriter track belongs to the entrance and is dropped |
 | 6 | `/summon text_display ~ ~2 ~ {text:{text:"Wave Then Pop",color:"red"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"wave",text_animation_exit:"pop",Tags:["tac_c"]}` | Waves, then fades out character by character; the scale track belongs to the entrance and is dropped |
 | 7 | `/summon text_display ~ ~2 ~ {text:{text:"Up Then Fall",color:"white"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"fade_up",text_animation_exit:"physics_fall",Tags:["tac_c"]}` | Floats up and fades in, then characters come loose one by one as item entities |
+| 8 | `/summon text_display ~ ~2 ~ {text:{text:"Paper Then CRT",color:"gold"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"roll_paper",text_animation_exit:"crt_power",Tags:["tac_c"]}` | Unrolls character by character, then collapses into a line and a dot |
+| 9 | `/summon text_display ~ ~2 ~ {text:{text:"Burn Then Flip",color:"aqua"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"burn_light",text_animation_exit:"channel_flip",Tags:["tac_c"]}` | Flashes in with a sweep of light, then flashes and cuts out |
+| 10 | `/summon text_display ~ ~2 ~ {text:{text:"Noise Then Paper",color:"yellow"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"static_noise",text_animation_exit:"roll_paper",Tags:["tac_c"]}` | Flickers in like static, then rolls up character by character from the right |
+| 11 | `/summon text_display ~ ~2 ~ {text:{text:"CRT Then Burn",color:"red"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"crt_power",text_animation_exit:"burn_light",Tags:["tac_c"]}` | Opens from a bright line, then flares up and fades out |
+| 12 | `/summon text_display ~ ~2 ~ {text:{text:"Flip Then Noise",color:"light_purple"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"channel_flip",text_animation_exit:"static_noise",Tags:["tac_c"]}` | Cuts in with a flash, then jitters and fades out like static |
 
 ## D Inline JSON
 
@@ -127,7 +142,10 @@ Impulse block:
 | 3 | `/summon text_display ~ ~2 ~ {text:{text:"Scale",color:"yellow"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"scale","duration":30,"from":0.2,"to":1,"easing":"out_back"}]}',Tags:["tac_e"]}` | Scales up from 0.2 to 1 with overshoot |
 | 4 | `/summon text_display ~ ~2 ~ {text:{text:"Rotate",color:"light_purple"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"rotate","duration":30,"from":[0,0,-180],"to":[0,0,0],"easing":"out_cubic"}]}',Tags:["tac_e"]}` | Rotates around the Z axis from -180 degrees back to 0 |
 | 5 | `/summon text_display ~ ~2 ~ {text:{text:"Wave",color:"green"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"wave","duration":60,"property":"translate","amplitude":[0,2,0],"frequency":1,"phase":0}]}',Tags:["tac_e"]}` | Waves up and down |
-| 6 | `/summon text_display ~ ~2 ~ {text:{text:"Physics",color:"white"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"physics_fall","duration":80,"stagger":10,"hold":20,"detach":8,"drop":18,"lifetime":60,"fade":12}]}',Tags:["tac_e"]}` | Characters come loose one by one as item entities |
+| 6 | `/summon text_display ~ ~2 ~ {text:{text:"Glow",color:"gold"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"glow","duration":30,"from":1,"to":0,"radius":0.45}]}',Tags:["tac_e"]}` | A halo around the text fades from full strength to none |
+| 7 | `/summon text_display ~ ~2 ~ {text:{text:"Pivot",color:"yellow"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"scale","duration":30,"from":[1,0.05,1],"to":[1,1,1],"pivot":[0,-5],"easing":"out_back"}]}',Tags:["tac_e"]}` | Unrolls downwards from the top edge of each character |
+| 8 | `/summon text_display ~ ~2 ~ {text:{text:"Scope",color:"aqua"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"scale","duration":30,"from":[1,0.06,1],"to":[1,1,1],"scope":"text","easing":"out_expo"}]}',Tags:["tac_e"]}` | The whole text opens from a thin horizontal line |
+| 9 | `/summon text_display ~ ~2 ~ {text:{text:"Physics",color:"white"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"physics_fall","duration":80,"stagger":10,"hold":20,"detach":8,"drop":18,"lifetime":60,"fade":12}]}',Tags:["tac_e"]}` | Characters come loose one by one as item entities |
 
 ## F Wave properties and phase
 

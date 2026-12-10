@@ -78,14 +78,19 @@ public class PresetTest {
 
 	@Test
 	public void builtInPresetsDeclareTheirRoles() throws Exception {
-		Map<String, List<Phase>> expected = Map.of(
-			"fade_out.json", List.of(Phase.ENTER, Phase.EXIT),
-			"fade_up.json", List.of(Phase.ENTER, Phase.ENTER, Phase.EXIT),
-			"physics_fall.json", List.of(Phase.EXIT),
-			"pop.json", List.of(Phase.ENTER, Phase.ENTER, Phase.EXIT),
-			"spiral.json", List.of(Phase.ENTER, Phase.ENTER, Phase.BOTH, Phase.BOTH, Phase.EXIT),
-			"typewriter.json", List.of(Phase.ENTER, Phase.EXIT),
-			"wave.json", List.of(Phase.BOTH, Phase.BOTH)
+		Map<String, List<Phase>> expected = Map.ofEntries(
+			Map.entry("burn_light.json", List.of(Phase.ENTER, Phase.ENTER, Phase.ENTER, Phase.ENTER, Phase.EXIT, Phase.EXIT, Phase.EXIT)),
+			Map.entry("channel_flip.json", List.of(Phase.ENTER, Phase.ENTER, Phase.ENTER, Phase.ENTER, Phase.EXIT, Phase.EXIT, Phase.EXIT, Phase.EXIT)),
+			Map.entry("crt_power.json", List.of(Phase.ENTER, Phase.ENTER, Phase.ENTER, Phase.EXIT, Phase.EXIT, Phase.EXIT, Phase.EXIT)),
+			Map.entry("fade_out.json", List.of(Phase.ENTER, Phase.EXIT)),
+			Map.entry("fade_up.json", List.of(Phase.ENTER, Phase.ENTER, Phase.EXIT)),
+			Map.entry("physics_fall.json", List.of(Phase.EXIT)),
+			Map.entry("pop.json", List.of(Phase.ENTER, Phase.ENTER, Phase.EXIT)),
+			Map.entry("roll_paper.json", List.of(Phase.ENTER, Phase.ENTER, Phase.EXIT, Phase.EXIT)),
+			Map.entry("spiral.json", List.of(Phase.ENTER, Phase.ENTER, Phase.BOTH, Phase.BOTH, Phase.EXIT)),
+			Map.entry("static_noise.json", List.of(Phase.ENTER, Phase.ENTER, Phase.ENTER, Phase.EXIT, Phase.EXIT, Phase.EXIT)),
+			Map.entry("typewriter.json", List.of(Phase.ENTER, Phase.EXIT)),
+			Map.entry("wave.json", List.of(Phase.BOTH, Phase.BOTH))
 		);
 
 		try (Stream<Path> files = Files.list(PRESET_DIRECTORY)) {
@@ -257,6 +262,9 @@ public class PresetTest {
 		if (track instanceof AnimationDefinition.RotateTrack rotate) {
 			return isZero(rotate.from());
 		}
+		if (track instanceof AnimationDefinition.GlowTrack glow) {
+			return glow.from() == 0.0F;
+		}
 		return true;
 	}
 
@@ -292,6 +300,9 @@ public class PresetTest {
 		assertEquals(what + " offsetX", 0.0F, state.offsetX(), 0.001F);
 		assertEquals(what + " offsetY", 0.0F, state.offsetY(), 0.001F);
 		assertEquals(what + " offsetZ", 0.0F, state.offsetZ(), 0.001F);
+		assertEquals(what + " textScaleX", 1.0F, state.textScaleX(), 0.001F);
+		assertEquals(what + " textScaleY", 1.0F, state.textScaleY(), 0.001F);
+		assertEquals(what + " glow", 0.0F, state.glow(), 0.001F);
 		assertEquals(what + " rotationX", 0.0F, java.lang.Math.abs(state.rotationX()) % 360.0F, 0.001F);
 		assertEquals(what + " rotationY", 0.0F, java.lang.Math.abs(state.rotationY()) % 360.0F, 0.001F);
 		assertEquals(what + " rotationZ", 0.0F, java.lang.Math.abs(state.rotationZ()) % 360.0F, 0.001F);

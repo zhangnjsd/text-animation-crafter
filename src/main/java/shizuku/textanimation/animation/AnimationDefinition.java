@@ -21,6 +21,9 @@ public record AnimationDefinition(
 ) {
 	public static final int CURRENT_VERSION = 1;
 
+	/** Largest halo a glow track may ask for, as a fraction of the grapheme size. */
+	public static final float MAX_GLOW_RADIUS = 2.0F;
+
 	public static AnimationDefinition parse(String json) {
 		if (json == null || json.isBlank()) {
 			throw new IllegalArgumentException("Animation JSON cannot be empty");
@@ -276,7 +279,11 @@ public record AnimationDefinition(
 			);
 			case ScaleTrack scale -> new ScaleTrack(
 				start, scale.duration(), scale.stagger(), scale.order(), scale.easing(),
-				scale.from(), scale.to(), scale.animationPhase()
+				scale.from(), scale.to(), scale.pivot(), scale.scope(), scale.animationPhase()
+			);
+			case GlowTrack glow -> new GlowTrack(
+				start, glow.duration(), glow.stagger(), glow.order(), glow.easing(),
+				glow.from(), glow.to(), glow.radius(), glow.animationPhase()
 			);
 			case RotateTrack rotate -> new RotateTrack(
 				start, rotate.duration(), rotate.stagger(), rotate.order(), rotate.easing(),
@@ -324,8 +331,24 @@ public record AnimationDefinition(
 				start, duration, stagger, order, easing,
 				vector(object, "from", Vector.ONE, true),
 				vector(object, "to", Vector.ONE, true),
+				point(object, "pivot", Vector.ZERO, path + ".pivot"),
+				ScaleScope.fromId(string(object, "scope", "glyph"), path + ".scope"),
 				animationPhase
 			);
+			case "glow" -> {
+				float radius = number(object, "radius", 0.3F);
+				positive(radius, path + ".radius");
+				if (radius > MAX_GLOW_RADIUS) {
+					throw new IllegalArgumentException(path + ".radius must not exceed " + MAX_GLOW_RADIUS);
+				}
+				yield new GlowTrack(
+					start, duration, stagger, order, easing,
+					alpha(number(object, "from", 0.0F), path + ".from"),
+					alpha(number(object, "to", 1.0F), path + ".to"),
+					radius,
+					animationPhase
+				);
+			}
 			case "rotate" -> new RotateTrack(
 				start, duration, stagger, order, easing,
 				vector(object, "from", Vector.ZERO, false),
@@ -458,6 +481,24 @@ public record AnimationDefinition(
 		throw new IllegalArgumentException(key + " must be a three-number array");
 	}
 
+	/**
+	 * Reads a two-number array, used for the point a scale track keeps in place.
+	 */
+	private static Vector point(JsonObject object, String key, Vector defaultValue, String path) {
+		if (!object.has(key) || object.get(key).isJsonNull()) {
+			return defaultValue;
+		}
+		JsonElement element = object.get(key);
+		if (!element.isJsonArray()) {
+			throw new IllegalArgumentException(path + " must be a two-number array");
+		}
+		JsonArray array = element.getAsJsonArray();
+		if (array.size() != 2) {
+			throw new IllegalArgumentException(path + " must contain exactly two numbers");
+		}
+		return new Vector(finite(array.get(0), path + "[0]"), finite(array.get(1), path + "[1]"), 0.0F);
+	}
+
 	private static float alpha(float value, String path) {
 		if (!Float.isFinite(value) || value < 0.0F || value > 1.0F) {
 			throw new IllegalArgumentException(path + " must be between 0 and 1");
@@ -543,7 +584,7 @@ public record AnimationDefinition(
 		return element.getAsBoolean();
 	}
 
-	public sealed interface Track permits FadeTrack, TranslateTrack, ScaleTrack, RotateTrack, WaveTrack, PhysicsFallTrack {
+	public sealed interface Track permits FadeTrack, TranslateTrack, ScaleTrack, RotateTrack, WaveTrack, GlowTrack, PhysicsFallTrack {
 		TrackType type();
 
 		float start();
@@ -569,7 +610,24 @@ public record AnimationDefinition(
 		SCALE,
 		ROTATE,
 		WAVE,
+		GLOW,
 		PHYSICS_FALL
+	}
+
+	/** What a scale track moves: the grapheme alone, or the grapheme together with its place in the text. */
+	public enum ScaleScope {
+		GLYPH,
+		TEXT;
+
+		public static ScaleScope fromId(String id, String path) {
+			String normalized = id.toLowerCase(Locale.ROOT).replace('-', '_');
+			for (ScaleScope scope : values()) {
+				if (scope.name().toLowerCase(Locale.ROOT).equals(normalized)) {
+					return scope;
+				}
+			}
+			throw new IllegalArgumentException(path + " has unknown scope: " + id);
+		}
 	}
 
 	public enum WaveProperty {
@@ -626,6 +684,13 @@ public record AnimationDefinition(
 		}
 	}
 
+	/**
+	 * @param from the scale at the start of the track
+	 * @param to the scale at the end of the track
+	 * @param pivot the point that stays in place, in font pixels from the centre of the grapheme;
+	 *              negative Y is up
+	 * @param scope whether the scale also moves the grapheme towards or away from the centre of the text
+	 */
 	public record ScaleTrack(
 		float start,
 		float duration,
@@ -634,11 +699,38 @@ public record AnimationDefinition(
 		Easing easing,
 		Vector from,
 		Vector to,
+		Vector pivot,
+		ScaleScope scope,
 		Phase animationPhase
 	) implements Track {
 		@Override
 		public TrackType type() {
 			return TrackType.SCALE;
+		}
+	}
+
+	/**
+	 * A halo of enlarged, faint copies drawn behind the grapheme. It does not change the grapheme
+	 * itself, so the text can glow while it fades.
+	 *
+	 * @param from the halo intensity at the start of the track, between 0 and 1
+	 * @param to the halo intensity at the end of the track, between 0 and 1
+	 * @param radius how much larger the outermost copy is, as a fraction of the grapheme size
+	 */
+	public record GlowTrack(
+		float start,
+		float duration,
+		float stagger,
+		AnimationOrder order,
+		Easing easing,
+		float from,
+		float to,
+		float radius,
+		Phase animationPhase
+	) implements Track {
+		@Override
+		public TrackType type() {
+			return TrackType.GLOW;
 		}
 	}
 

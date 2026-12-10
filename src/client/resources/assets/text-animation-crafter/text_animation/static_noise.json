@@ -1,0 +1,69 @@
+{
+	"version": 1,
+	"duration": 160,
+	"loop": true,
+	"tracks": [
+		{
+			"type": "fade",
+			"role": "enter",
+			"start": 0,
+			"duration": 16,
+			"easing": "linear",
+			"from": 0,
+			"to": 1
+		},
+		{
+			"type": "wave",
+			"property": "translate",
+			"role": "enter",
+			"start": 0,
+			"duration": 16,
+			"easing": "linear",
+			"amplitude": [2.5, 0, 0],
+			"frequency": 5.5,
+			"phase": 0
+		},
+		{
+			"type": "wave",
+			"property": "opacity",
+			"role": "enter",
+			"start": 0,
+			"duration": 16,
+			"easing": "linear",
+			"amplitude": [-0.6, 0, 0],
+			"frequency": 7.5,
+			"phase": 0
+		},
+		{
+			"type": "wave",
+			"property": "translate",
+			"role": "exit",
+			"start": 100,
+			"duration": 12,
+			"easing": "linear",
+			"amplitude": [2.5, 0, 0],
+			"frequency": 4.5,
+			"phase": 0
+		},
+		{
+			"type": "wave",
+			"property": "opacity",
+			"role": "exit",
+			"start": 100,
+			"duration": 12,
+			"easing": "linear",
+			"amplitude": [-0.6, 0, 0],
+			"frequency": 6.5,
+			"phase": 0
+		},
+		{
+			"type": "fade",
+			"role": "exit",
+			"start": 100,
+			"duration": 12,
+			"easing": "linear",
+			"from": 1,
+			"to": 0
+		}
+	]
+}

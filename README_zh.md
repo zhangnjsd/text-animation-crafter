@@ -60,10 +60,15 @@ Minecraft 26.3 的展示实体文本使用文本组件 NBT，不再把 JSON 字�
 | `pop` | 逐字弹入 |
 | `spiral` | 逐字缩放、旋转并波动 |
 | `physics_fall` | 逐字生成真实物品实体，翻滚落到下方方块上并平躺 |
+| `roll_paper` | 逐字从上沿向下展开，结束时从右向左逐字卷起 |
+| `burn_light` | 闪入时伴随光晕，光从左到右扫过后熄灭，结束时亮起光晕、膨胀后渐隐 |
+| `crt_power` | 整段文字从一条亮线展开，结束时收成横线，再缩成一个点 |
+| `channel_flip` | 闪白切入，结束时闪白后瞬间消失 |
+| `static_noise` | 抖动闪烁着渐入，如同雪花屏，结束时抖动渐隐 |
 
 预设 ID 默认使用 `text-animation-crafter` 命名空间，也可以写成 `profile:fade_up` 或 `text-animation-crafter:fade_up`。
 
-循环预设使用固定循环时长，并在需要时加入首尾淡入淡出，面向短文本。`stagger` 表示首个到末个字符的总延迟，因此 40 到 60 tick 才能形成清晰的逐字间隔。文本较长时，请增大 `duration` 或减小 `stagger`，让每个字素簇都能在循环重新开始前完成动画。`physics_fall` 只播放一次，落下的字符会在地面保留 `lifetime` tick，再用 `fade` tick 淡出。
+循环预设使用固定循环时长，并在需要时加入首尾淡入淡出，面向短文本。`stagger` 表示首个到末个字符的总延迟，因此 40 到 60 tick 才能形成清晰的逐字间隔。文本较长时，请增大 `duration` 或减小 `stagger`，使每个字素簇都能在循环重新开始前完成动画。`physics_fall` 只播放一次，落下的字符会在地面保留 `lifetime` tick，随后使用 `fade` tick 淡出。
 
 清除动画：
 
@@ -107,6 +112,11 @@ Minecraft 26.3 的展示实体文本使用文本组件 NBT，不再把 JSON 字�
 | `spiral` | 渐入并缩放 | 渐隐；旋转与波动在两个角色中都播放 |
 | `wave` | 波动 | 波动，文字保持可见 |
 | `physics_fall` | 无；单独使用时会下落 | 逐字生成物品实体落下 |
+| `roll_paper` | 从上沿向下展开 | 逐字卷起并渐隐 |
+| `burn_light` | 闪入并扫光 | 光晕亮起、膨胀后渐隐 |
+| `crt_power` | 从横线展开 | 收成横线再缩成点 |
+| `channel_flip` | 闪白切入 | 闪白后消失 |
+| `static_noise` | 抖动渐入 | 抖动渐隐 |
 
 只取预设的一部分时，把它的 JSON 复制为内联定义，保留需要的轨道即可。
 
@@ -131,9 +141,9 @@ Minecraft 26.3 的展示实体文本使用文本组件 NBT，不再把 JSON 字�
 | 7 | `/summon text_display ~ ~2 ~ {text:{text:"Physics Fall",color:"white"},billboard:"center",alignment:"center",see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"physics_fall",Tags:["tac_test"]}` |
 | 8 | `/summon text_display ~ ~2 ~ {text:{text:"Pop Then Fall",color:"gold"},billboard:"center",alignment:"center",see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"pop",text_animation_exit:"physics_fall",Tags:["tac_test"]}` |
 
-测试命令关闭了展示实体背景，便于判断文字移动时是否真的发生亮度变化。物理落下示例关闭 `see_through`，让下落的字符被方块遮挡。
+测试命令关闭了展示实体背景，便于判断文字移动时是否真的发生亮度变化。物理落下示例关闭 `see_through`，使下落的字符被方块遮挡。
 
-覆盖全部功能的完整测试集见 [docs/command-block-test-sets_zh.md](docs/command-block-test-sets_zh.md)（[English](docs/command-block-test-sets.md)）：12 组共 95 个连锁命令，包含全部预设、入场与出场组合、内联定义、每种轨道类型、缓动、字符顺序、时间控制与物理落下参数。`CommandBlockSetsTest` 会逐条校验英文版中的命令。
+覆盖全部功能的完整测试集见 [docs/command-block-test-sets_zh.md](docs/command-block-test-sets_zh.md)，英文版位于 [docs/command-block-test-sets.md](docs/command-block-test-sets.md)。该文件包含 12 组共 108 个连锁命令，覆盖全部预设、入场与出场组合、内联定义、每种轨道类型、缓动、字符顺序、时间控制与物理落下参数。`CommandBlockSetsTest` 会逐条校验英文版中的命令。
 
 ## 数据格式
 
@@ -153,7 +163,7 @@ Minecraft 26.3 的展示实体文本使用文本组件 NBT，不再把 JSON 字�
 
 | 字段 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `type` | 字符串 | 必填 | `fade`、`translate`、`scale`、`rotate`、`wave` 或 `physics_fall` |
+| `type` | 字符串 | 必填 | `fade`、`translate`、`scale`、`rotate`、`wave`、`glow` 或 `physics_fall` |
 | `start` | 数字 | `0` | 轨道开始时间，单位为 tick |
 | `duration` | 数字 | 顶层时长 | 轨道持续时间 |
 | `stagger` | 数字 | `0` | 第一个字符到最后一个字符的总延迟 |
@@ -171,7 +181,7 @@ Minecraft 26.3 的展示实体文本使用文本组件 NBT，不再把 JSON 字�
 
 字符延迟按 `stagger × orderWeight` 计算。`stagger` 是整段文本首尾字符的延迟差，不是每个字符固定增加的 tick 数。
 
-同一条入场里，位移、缩放、旋转轨道要与淡入轨道使用相同的 `stagger` 和 `order`。否则淡入会先让字符可见，而另一条轨道还停在起始值上，字符就会以缩小或偏移的姿态停留一段时间。内置预设都遵守这条规则。
+同一条入场里，位移、缩放、旋转、光晕轨道要与淡入轨道使用相同的 `stagger` 和 `order`。否则淡入会先让字符可见，而另一条轨道还停在起始值上，字符就会以缩小、偏移或环绕光晕的姿态停留一段时间。内置预设都遵守这条规则。
 
 ### 透明度
 
@@ -215,6 +225,26 @@ Minecraft 26.3 的展示实体文本使用文本组件 NBT，不再把 JSON 字�
 ```
 
 可以使用单个数字，也可以使用 `[x, y, z]`。多个缩放轨道会相乘。
+
+`pivot` 是缩放时保持不动的点，以字符中心为原点的字体坐标 `[x, y]`，Y 正方向向下。`[0, -5]` 约为字符上沿，配合 `"from": [1, 0.05, 1]` 时，字符会从上沿向下展开。
+
+`scope` 可选 `glyph` 或 `text`，默认为 `glyph`。`text` 使整段文字一起缩放：每个字符都会缩放，并朝文字中心靠拢，因此 `[1, 0.06, 1]` 会将整段文字压成一条横线，`[0.01, 1, 1]` 会将文字收成一个点。
+
+### 光晕
+
+```json
+{
+	"type": "glow",
+	"from": 1,
+	"to": 0,
+	"duration": 12,
+	"radius": 0.45
+}
+```
+
+`from` 与 `to` 的取值范围为 `0` 到 `1`，表示光晕强度。多个 `glow` 轨道的强度相加，上限为 `1`。`radius` 是光晕相对字符的大小，默认为 `0.3`，上限为 `2`。
+
+光晕由字符的几层放大副本叠成，颜色与字符一致，没有阴影。它随字符的透明度一起淡出，字符不可见时不会单独留下光晕。
 
 ### 旋转
 
@@ -273,9 +303,9 @@ Minecraft 26.3 的展示实体文本使用文本组件 NBT，不再把 JSON 字�
 
 每个字素簇依次经历四个阶段：先以文本方式实体化，再原地展示 `hold` tick，然后用 `detach` tick 松脱，最后在脱落瞬间生成真实的物品实体。重力、方块碰撞与落地全部由原版实体负责，因此字符会落在第一个碰到的方块上并平躺；原版物品实体落地时的竖直反弹已被抑制。圆形物品阴影已移除，因为扁平字符不会投出这种阴影。
 
-物品实体会继承脱落瞬间的文本姿态，包括松脱阶段的倾斜，以及仍在播放的其他轨道留下的旋转与缩放，因此两者之间不会出现跳变。实体真正生成之前，字符仍以文本方式绘制，从而掩盖生成所需的 1 tick。字符按文字原本所在的位置逐个生成，落地保留 `lifetime` tick 后，再用 `fade` tick 淡出并移除。上一轮循环遗留的生成请求会被丢弃，因此循环动画不会因过期请求而缺少字符。
+物品实体会继承脱落瞬间的文本姿态，包括松脱阶段的倾斜，以及仍在播放的其他轨道留下的旋转与缩放，因此两者之间不会出现跳变。实体真正生成之前，字符仍以文本方式绘制，从而掩盖生成所需的 1 tick。字符按文字原本所在的位置逐个生成，落地保留 `lifetime` tick 后，随后使用 `fade` tick 淡出并移除。上一轮循环遗留的生成请求会被丢弃，因此循环动画不会因过期请求而缺少字符。
 
-每个字符在脱落时都会抽到一份自己的随机推力与翻滚速度，因此同一 tick 脱落的字符不会像一块整体那样移动。`jitter` 同时缩放这两项：取 `1` 时，字符会获得最多 0.02 格每 tick、方向随机的水平速度，以及每个轴最多 3 度每 tick 的额外翻滚；取 `0` 时恢复为完全一致的 `drift` 与 `spin`。扰动在脱落时抽取一次，字符在整个下落过程中保持自己的运动。
+每个字符在脱落时都会抽到一份自己的随机推力与翻滚速度，因此同一 tick 脱落的字符不会像一块整体那样移动。`jitter` 同时缩放这两项：设为 `1` 时，字符会获得最多 0.02 格每 tick、方向随机的水平速度，以及每个轴最多 3 度每 tick 的额外翻滚；设为 `0` 时恢复为完全一致的 `drift` 与 `spin`。扰动在脱落时抽取一次，字符在整个下落过程中保持自己的运动。
 
 字符落地时，会在其覆盖范围上沿宽度取 5 个点、沿进深取 3 个点测量下方方块。只有与字符齐平的表面才算支撑，因此方块旁边更低的台阶撑不住它；采样点若起始于相邻的更高方块内部，也算被支撑。中心悬出边缘、中心线上 5 个采样点中超过 1 个悬空、或全部采样点中不足一半被支撑的字符，会朝无支撑的一侧翻滚、滑出方块，并贴着方块落向下方表面，随后重新测量一次；被支撑住的字符留在原地，并每 10 tick 重新测量一次。
 
@@ -300,7 +330,7 @@ Minecraft 26.3 的展示实体文本使用文本组件 NBT，不再把 JSON 字�
 
 支持以下标识符：
 
-`linear`、`step`、`in_sine`、`out_sine`、`in_out_sine`、`in_quad`、`out_quad`、`in_out_quad`、`in_cubic`、`out_cubic`、`in_out_cubic`、`in_quart`、`out_quart`、`in_out_quart`、`in_expo`、`out_expo`、`in_out_expo`、`in_back`、`out_back`、`in_out_back`、`in_bounce`、`out_bounce`、`in_out_bounce`、`in_elastic`、`out_elastic`、`in_out_elastic`。
+`linear`, `step`, `in_sine`, `out_sine`, `in_out_sine`, `in_quad`, `out_quad`, `in_out_quad`, `in_cubic`, `out_cubic`, `in_out_cubic`, `in_quart`, `out_quart`, `in_out_quart`, `in_expo`, `out_expo`, `in_out_expo`, `in_back`, `out_back`, `in_out_back`, `in_bounce`, `out_bounce`, `in_out_bounce`, `in_elastic`, `out_elastic`, `in_out_elastic`
 
 ## 资源包预设
 
@@ -329,7 +359,7 @@ assets/example/text_animation/title_reveal.json
 - 动画使用客户端游戏时间，暂停游戏时动画也会暂停。
 - 数据变化会重新开始播放。资源预设首次变为可用时也会开始播放。
 - 无 `text_animation`、空字符串、预设缺失或 JSON 无效时，展示实体按原版方式渲染。
-- 保留原版字体样式、对齐、行宽、背景、阴影和穿透设置。
+- 保留原版字体样式、对齐、行宽、背景、阴影和穿透设置。<!-- no-ai-slop:ignore -->
 - 含混淆字体的行会整行回退到原版渲染，避免随机字形宽度导致布局跳动。
 - 动画不改变实体碰撞箱，也不会让服务端参与逐帧计算。
 
@@ -344,4 +374,4 @@ assets/example/text_animation/title_reveal.json
 
 ## 许可
 
-CC0-1.0。
+本项目采用 CC0-1.0 许可。

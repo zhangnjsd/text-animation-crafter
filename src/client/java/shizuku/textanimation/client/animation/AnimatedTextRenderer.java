@@ -38,6 +38,8 @@ public final class AnimatedTextRenderer {
 	private static final float GLYPH_HALF_HEIGHT = 2.5F;
 	private static final float DETACH_TILT_DEGREES = 12.0F;
 	private static final float DETACH_SAG = 1.5F;
+	private static final int HALO_LAYERS = 3;
+	private static final float[] HALO_ALPHA = {0.5F, 0.3F, 0.15F};
 
 	private AnimatedTextRenderer() {
 	}
@@ -113,6 +115,8 @@ public final class AnimatedTextRenderer {
 		}
 
 		int glyphIndex = 0;
+		float textCenterX = width / 2.0F;
+		float textCenterY = textCenterY(lines.size());
 		for (GlyphLine line : lines) {
 			float offset = lineOffset(alignment, width, line);
 			if (line.obfuscated() || line.atoms().isEmpty()) {
@@ -127,15 +131,30 @@ public final class AnimatedTextRenderer {
 			for (GlyphAtom atom : line.atoms()) {
 				float glyphX = offset + atom.x();
 				float centerX = glyphX + atom.advance() / 2.0F;
-				float centerY = line.y() - 2.5F;
+				float centerY = line.y() - GLYPH_HALF_HEIGHT;
 				GlyphTransform transform = AnimationEvaluator.evaluateAtTime(animation, animationTime, glyphIndex++, glyphCount);
 				float opacity = transform.opacity();
 				if (opacity <= 0.0F) {
 					continue;
 				}
 
+				// A scale of the whole text moves the grapheme towards the centre of the text.
+				Matrix4f glyphPose = trackPose(
+					transform,
+					centerX + transform.textOffsetX(centerX, textCenterX),
+					centerY + transform.textOffsetY(centerY, textCenterY)
+				);
+				// The halo belongs to the grapheme, so it fades with it and never outlives it.
+				float glow = transform.glow() * opacity;
+				if (glow > 0.0F) {
+					submitHalo(
+						poseStack, submitNodeCollector, glyphPose, glow, transform.glowRadius(), glyphX, line.y(),
+						atom.sequence(), textOpacity & 0xFF, displayMode, lightCoords
+					);
+				}
+
 				poseStack.pushPose();
-				poseStack.mulPose(Objects.requireNonNull(trackPose(transform, centerX, centerY)));
+				poseStack.mulPose(glyphPose);
 				int color = ((int)((textOpacity & 0xFF) * opacity) << 24) | 0xFFFFFF;
 				submitNodeCollector.submitText(
 					poseStack, glyphX, line.y(), atom.sequence(), shadow, displayMode, lightCoords, color, 0, 0
@@ -193,6 +212,8 @@ public final class AnimatedTextRenderer {
 		double driftZ = -track.drift().x() * Math.sin(yawRadians) + track.drift().z() * Math.cos(yawRadians);
 
 		int glyphIndex = 0;
+		float textCenterX = width / 2.0F;
+		float textCenterY = textCenterY(lines.size());
 		for (GlyphLine line : lines) {
 			float offset = lineOffset(alignment, width, line);
 			for (GlyphAtom atom : line.atoms()) {
@@ -211,6 +232,12 @@ public final class AnimatedTextRenderer {
 				float centerX = glyphX + atom.advance() / 2.0F;
 				float pivotY = line.y();
 				GlyphTransform transform = AnimationEvaluator.evaluateAtTime(animation, animationTime, currentGlyphIndex, glyphCount);
+				// A scale of the whole text moves the grapheme towards the centre of the text.
+				float textOffsetX = transform.textOffsetX(centerX, textCenterX);
+				float textOffsetY = transform.textOffsetY(pivotY - GLYPH_HALF_HEIGHT, textCenterY);
+				glyphX += textOffsetX;
+				centerX += textOffsetX;
+				pivotY += textOffsetY;
 				if (animationTime >= track.releaseTime(currentGlyphIndex, glyphCount)) {
 					if (tracker.needsSpawn(currentGlyphIndex)
 						&& spawnGlyphItem(
@@ -262,7 +289,7 @@ public final class AnimatedTextRenderer {
 		float eased = track.easing().apply(materializeProgress);
 		float scale = lerp(materialize.fromScale(), materialize.toScale(), eased);
 		float opacity = lerp(materialize.fromOpacity(), materialize.toOpacity(), eased) * transform.opacity();
-		if (scale <= 0.0F || opacity <= 0.0F) {
+		if (scale <= 0.0F) {
 			return;
 		}
 
@@ -278,8 +305,20 @@ public final class AnimatedTextRenderer {
 			.scale(scale, scale, scale)
 			.translate(-centerX, -pivotY, 0.0F);
 		Matrix4fc glyphPose = Objects.requireNonNull(trackPose(transform, centerX, pivotY - GLYPH_HALF_HEIGHT));
+		Matrix4f heldPose = Objects.requireNonNull(releasePose.mul(glyphPose));
+		// The halo belongs to the text, so it fades with it; the item entity that takes over is drawn without one.
+		float glow = transform.glow() * opacity;
+		if (glow > 0.0F) {
+			submitHalo(
+				poseStack, submitNodeCollector, heldPose, glow, transform.glowRadius(), glyphX, pivotY,
+				atom.sequence(), baseAlpha, displayMode, lightCoords
+			);
+		}
+		if (opacity <= 0.0F) {
+			return;
+		}
 		poseStack.pushPose();
-		poseStack.mulPose(Objects.requireNonNull(releasePose.mul(glyphPose)));
+		poseStack.mulPose(heldPose);
 		int color = ((int)(baseAlpha * opacity) << 24) | 0xFFFFFF;
 		submitNodeCollector.submitText(poseStack, glyphX, pivotY, atom.sequence(), shadow, displayMode, lightCoords, color, 0, 0);
 		poseStack.popPose();
@@ -366,6 +405,43 @@ public final class AnimatedTextRenderer {
 			.rotateZ((float)Math.toRadians(transform.rotationZ()))
 			.scale(transform.scaleX(), transform.scaleY(), transform.scaleZ())
 			.translate(-centerX, -centerY, 0.0F);
+	}
+
+	/**
+	 * Draws enlarged, faint copies of one grapheme around it, as a halo. They are submitted before
+	 * the grapheme, so the grapheme stays on top of them.
+	 */
+	private static void submitHalo(
+		@NonNull PoseStack poseStack,
+		@NonNull SubmitNodeCollector collector,
+		Matrix4fc glyphPose,
+		float glow,
+		float radius,
+		float glyphX,
+		float glyphY,
+		FormattedCharSequence sequence,
+		int baseAlpha,
+		Font.@NonNull DisplayMode displayMode,
+		int lightCoords
+	) {
+		for (int layer = 1; layer <= HALO_LAYERS; layer++) {
+			int alpha = (int)(baseAlpha * glow * HALO_ALPHA[layer - 1]);
+			if (alpha <= 0) {
+				continue;
+			}
+			float growth = 1.0F + radius * layer / HALO_LAYERS;
+			poseStack.pushPose();
+			poseStack.mulPose(new Matrix4f(glyphPose).scale(growth, growth, 1.0F));
+			collector.submitText(
+				poseStack, glyphX, glyphY, sequence, false, displayMode, lightCoords, alpha << 24 | 0xFFFFFF, 0, 0
+			);
+			poseStack.popPose();
+		}
+	}
+
+	/** Vertical centre of the whole text block, in font pixels. */
+	private static float textCenterY(int lineCount) {
+		return (lineCount - 1) * LINE_HEIGHT / 2.0F - 3.0F;
 	}
 
 	private static PhysicsFallTrack firstPhysicsFall(AnimationDefinition definition) {

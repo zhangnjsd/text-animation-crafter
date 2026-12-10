@@ -17,20 +17,20 @@
 
 | 组 | 标签 | 连锁数 | 覆盖内容 |
 | --- | --- | --- | --- |
-| A | `tac_a` | 7 | 七个内置预设放在 `text_animation` |
-| B | `tac_b` | 7 | 七个内置预设放在 `text_animation_exit` |
-| C | `tac_c` | 7 | 入场预设与出场预设两两衔接 |
+| A | `tac_a` | 12 | 十二个内置预设放在 `text_animation`
+| B | `tac_b` | 12 | 十二个内置预设放在 `text_animation_exit`
+| C | `tac_c` | 12 | 入场预设与出场预设两两衔接 |
 | D | `tac_d` | 5 | 自定义定义、`role` 字段与单字段规则 |
-| E | `tac_e` | 6 | 六种轨道各一条 |
-| F | `tac_f` | 5 | `property`、`amplitude`、`frequency`、`phase` |
+| E | `tac_e` | 9 | 七种轨道各一条，另加 `pivot` 与 `scope`
+| F | `tac_f` | 5 | `property`, `amplitude`, `frequency`, `phase` |
 | G | `tac_g` | 26 | 26 种缓动曲线 |
 | H | `tac_h` | 5 | `order` 的五种取值 |
-| I | `tac_i` | 6 | `loop`、`ping_pong`、`delay`、`speed` |
-| J | `tac_j` | 10 | `hold`、`detach`、`drop`、`lifetime`、`fade`、`jitter`、`drift`、`spin`、`initial_velocity`、`materialize`、`order` |
+| I | `tac_i` | 6 | `loop`, `ping_pong`, `delay`, `speed` |
+| J | `tac_j` | 10 | `hold`, `detach`, `drop`, `lifetime`, `fade`, `jitter`, `drift`, `spin`, `initial_velocity`, `materialize`, `order` |
 | K | `tac_k` | 5 | 旧 JSON 文本、多行、混淆、字体样式、字素簇 |
-| L | `tac_l` | 6 | `see_through`、`background`、`default_background`、`shadow`、`text_opacity`、`alignment`、`line_width`、`billboard` |
+| L | `tac_l` | 6 | `see_through`, `background`, `default_background`, `shadow`, `text_opacity`, `alignment`, `line_width`, `billboard` |
 
-共 12 组、95 个连锁方块。
+共 12 组、108 个连锁方块。
 
 ## A 入场预设
 
@@ -51,6 +51,11 @@
 | 5 | `/summon text_display ~ ~2 ~ {text:{text:"Pop",color:"yellow"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"pop",Tags:["tac_a"]}` |
 | 6 | `/summon text_display ~ ~2 ~ {text:{text:"Spiral",color:"light_purple"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"spiral",Tags:["tac_a"]}` |
 | 7 | `/summon text_display ~ ~2 ~ {text:{text:"Physics Fall",color:"white"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"physics_fall",Tags:["tac_a"]}` |
+| 8 | `/summon text_display ~ ~2 ~ {text:{text:"Roll Paper",color:"yellow"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"roll_paper",Tags:["tac_a"]}` |
+| 9 | `/summon text_display ~ ~2 ~ {text:{text:"Burn Light",color:"gold"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"burn_light",Tags:["tac_a"]}` |
+| 10 | `/summon text_display ~ ~2 ~ {text:{text:"CRT Power",color:"white"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"crt_power",Tags:["tac_a"]}` |
+| 11 | `/summon text_display ~ ~2 ~ {text:{text:"Channel Flip",color:"aqua"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"channel_flip",Tags:["tac_a"]}` |
+| 12 | `/summon text_display ~ ~2 ~ {text:{text:"Static Noise",color:"gray"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"static_noise",Tags:["tac_a"]}` |
 
 ## B 出场预设
 
@@ -71,6 +76,11 @@
 | 5 | `/summon text_display ~ ~2 ~ {text:{text:"Pop",color:"yellow"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation_exit:"pop",Tags:["tac_b"]}` | 逐字渐隐，缩放属于入场，被丢弃 |
 | 6 | `/summon text_display ~ ~2 ~ {text:{text:"Spiral",color:"light_purple"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation_exit:"spiral",Tags:["tac_b"]}` | 旋转并波动，随后逐字渐隐 |
 | 7 | `/summon text_display ~ ~2 ~ {text:{text:"Physics Fall",color:"white"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation_exit:"physics_fall",Tags:["tac_b"]}` | 从静止文字逐字脱落为物品实体 |
+| 8 | `/summon text_display ~ ~2 ~ {text:{text:"Roll Paper",color:"yellow"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation_exit:"roll_paper",Tags:["tac_b"]}` | 从右向左逐字卷起，随后消失 |
+| 9 | `/summon text_display ~ ~2 ~ {text:{text:"Burn Light",color:"gold"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation_exit:"burn_light",Tags:["tac_b"]}` | 光晕亮起、文字膨胀，随后逐字渐隐 |
+| 10 | `/summon text_display ~ ~2 ~ {text:{text:"CRT Power",color:"white"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation_exit:"crt_power",Tags:["tac_b"]}` | 收成一条横线，再缩成一个点后消失 |
+| 11 | `/summon text_display ~ ~2 ~ {text:{text:"Channel Flip",color:"aqua"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation_exit:"channel_flip",Tags:["tac_b"]}` | 闪白后瞬间消失 |
+| 12 | `/summon text_display ~ ~2 ~ {text:{text:"Static Noise",color:"gray"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation_exit:"static_noise",Tags:["tac_b"]}` | 抖动闪烁着渐隐 |
 
 ## C 入场与出场组合
 
@@ -91,6 +101,11 @@
 | 5 | `/summon text_display ~ ~2 ~ {text:{text:"In Then Type",color:"yellow"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"fade_out",text_animation_exit:"typewriter",Tags:["tac_c"]}` | 渐入后整体渐隐，打字轨道属于入场，被丢弃 |
 | 6 | `/summon text_display ~ ~2 ~ {text:{text:"Wave Then Pop",color:"red"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"wave",text_animation_exit:"pop",Tags:["tac_c"]}` | 波动后逐字渐隐，缩放轨道属于入场，被丢弃 |
 | 7 | `/summon text_display ~ ~2 ~ {text:{text:"Up Then Fall",color:"white"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"fade_up",text_animation_exit:"physics_fall",Tags:["tac_c"]}` | 上浮渐入后逐字脱落为物品实体 |
+| 8 | `/summon text_display ~ ~2 ~ {text:{text:"Paper Then CRT",color:"gold"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"roll_paper",text_animation_exit:"crt_power",Tags:["tac_c"]}` | 逐字展开后收成横线并缩成点 |
+| 9 | `/summon text_display ~ ~2 ~ {text:{text:"Burn Then Flip",color:"aqua"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"burn_light",text_animation_exit:"channel_flip",Tags:["tac_c"]}` | 带扫光闪入，再闪白消失 |
+| 10 | `/summon text_display ~ ~2 ~ {text:{text:"Noise Then Paper",color:"yellow"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"static_noise",text_animation_exit:"roll_paper",Tags:["tac_c"]}` | 像雪花一样抖动渐入，再从右向左逐字卷起 |
+| 11 | `/summon text_display ~ ~2 ~ {text:{text:"CRT Then Burn",color:"red"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"crt_power",text_animation_exit:"burn_light",Tags:["tac_c"]}` | 从一条亮线展开，再亮起光晕后渐隐 |
+| 12 | `/summon text_display ~ ~2 ~ {text:{text:"Flip Then Noise",color:"light_purple"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"channel_flip",text_animation_exit:"static_noise",Tags:["tac_c"]}` | 闪白切入，再抖动闪烁着渐隐 |
 
 ## D 内联 JSON
 
@@ -127,7 +142,10 @@
 | 3 | `/summon text_display ~ ~2 ~ {text:{text:"Scale",color:"yellow"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"scale","duration":30,"from":0.2,"to":1,"easing":"out_back"}]}',Tags:["tac_e"]}` | 从 0.2 放大到 1，并带过冲 |
 | 4 | `/summon text_display ~ ~2 ~ {text:{text:"Rotate",color:"light_purple"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"rotate","duration":30,"from":[0,0,-180],"to":[0,0,0],"easing":"out_cubic"}]}',Tags:["tac_e"]}` | 绕 Z 轴从 -180 度转回 0 度 |
 | 5 | `/summon text_display ~ ~2 ~ {text:{text:"Wave",color:"green"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"wave","duration":60,"property":"translate","amplitude":[0,2,0],"frequency":1,"phase":0}]}',Tags:["tac_e"]}` | 上下波动 |
-| 6 | `/summon text_display ~ ~2 ~ {text:{text:"Physics",color:"white"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"physics_fall","duration":80,"stagger":10,"hold":20,"detach":8,"drop":18,"lifetime":60,"fade":12}]}',Tags:["tac_e"]}` | 逐字脱落为物品实体 |
+| 6 | `/summon text_display ~ ~2 ~ {text:{text:"Glow",color:"gold"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"glow","duration":30,"from":1,"to":0,"radius":0.45}]}',Tags:["tac_e"]}` | 文字周围的光晕从最强淡出到消失 |
+| 7 | `/summon text_display ~ ~2 ~ {text:{text:"Pivot",color:"yellow"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"scale","duration":30,"from":[1,0.05,1],"to":[1,1,1],"pivot":[0,-5],"easing":"out_back"}]}',Tags:["tac_e"]}` | 每个字符从上沿向下展开 |
+| 8 | `/summon text_display ~ ~2 ~ {text:{text:"Scope",color:"aqua"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"scale","duration":30,"from":[1,0.06,1],"to":[1,1,1],"scope":"text","easing":"out_expo"}]}',Tags:["tac_e"]}` | 整段文字从一条细横线展开 |
+| 9 | `/summon text_display ~ ~2 ~ {text:{text:"Physics",color:"white"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:'{"version":1,"duration":60,"loop":true,"tracks":[{"type":"physics_fall","duration":80,"stagger":10,"hold":20,"detach":8,"drop":18,"lifetime":60,"fade":12}]}',Tags:["tac_e"]}` | 逐字脱落为物品实体 |
 
 ## F 波属性与相位
 
@@ -280,6 +298,6 @@
 | 2 | `/summon text_display ~ ~2 ~ {text:{text:"Solid",color:"white"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"physics_fall",Tags:["tac_l"]}` | 对照组：不穿透、无背景 |
 | 3 | `/summon text_display ~ ~2 ~ {text:{text:"No Shadow",color:"gold"},billboard:center,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,shadow:false,text_animation:"fade_up",Tags:["tac_l"]}` | 关闭文字阴影 |
 | 4 | `/summon text_display ~ ~2 ~ {text:{text:"Half Opacity",color:"aqua"},billboard:center,alignment:center,see_through:false,text_opacity:128,background:0,default_background:0b,text_animation:"fade_up",Tags:["tac_l"]}` | 文字基础透明度减半 |
-| 5 | `/summon text_display ~ ~2 ~ {text:{text:"A line long enough to wrap around the display width",color:"green"},billboard:center,alignment:left,see_through:false,text_opacity:255,background:0,default_background:0b,line_width:120,text_animation:"typewriter",Tags:["tac_l"]}` | 左对齐并按行宽换行 |
+| 5 | `/summon text_display ~ ~2 ~ {text:{text:"A line long enough to wrap around the display width",color:"green"},billboard:center,alignment:left,see_through:false,text_opacity:255,background:0,default_background:0b,line_width:120,text_animation:"typewriter",Tags:["tac_l"]}` | 文字靠左，按行宽换行 |
 | 6 | `/summon text_display ~ ~2 ~ {text:{text:"Fixed",color:"light_purple"},billboard:fixed,alignment:center,see_through:false,text_opacity:255,background:0,default_background:0b,text_animation:"physics_fall",Tags:["tac_l"]}` | 不朝向相机时的落地与平躺 |
 

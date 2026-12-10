@@ -1,7 +1,9 @@
 package shizuku.textanimation.animation;
 
 import shizuku.textanimation.animation.AnimationDefinition.FadeTrack;
+import shizuku.textanimation.animation.AnimationDefinition.GlowTrack;
 import shizuku.textanimation.animation.AnimationDefinition.RotateTrack;
+import shizuku.textanimation.animation.AnimationDefinition.ScaleScope;
 import shizuku.textanimation.animation.AnimationDefinition.ScaleTrack;
 import shizuku.textanimation.animation.AnimationDefinition.Track;
 import shizuku.textanimation.animation.AnimationDefinition.TranslateTrack;
@@ -27,6 +29,7 @@ public final class AnimationEvaluator {
 				case ScaleTrack scale -> applyScale(transform, scale, time, index, count);
 				case RotateTrack rotate -> applyRotate(transform, rotate, time, index, count);
 				case WaveTrack wave -> applyWave(transform, wave, time, index, count);
+				case GlowTrack glow -> applyGlow(transform, glow, time, index, count);
 				case PhysicsFallTrack _ -> {
 					// Falling glyphs are real item entities; the display itself draws nothing for them.
 				}
@@ -50,6 +53,20 @@ public final class AnimationEvaluator {
 		float progress = progress(track, time, index, count);
 		Vector scale = lerp(track.from(), track.to(), progress);
 		transform.multiplyScale(scale.x(), scale.y(), scale.z());
+		if (track.scope() == ScaleScope.TEXT) {
+			// The renderer knows where the grapheme sits in the text and turns this into an offset.
+			transform.multiplyTextScale(scale.x(), scale.y());
+		}
+		Vector pivot = track.pivot();
+		if (pivot.x() != 0.0F || pivot.y() != 0.0F) {
+			// Scaling around a point is scaling around the centre plus moving the centre by the rest.
+			transform.addOffset((1.0F - scale.x()) * pivot.x(), (1.0F - scale.y()) * pivot.y(), 0.0F);
+		}
+	}
+
+	private static void applyGlow(GlyphTransform transform, GlowTrack track, float time, int index, int count) {
+		float progress = progress(track, time, index, count);
+		transform.addGlow(lerp(track.from(), track.to(), progress), track.radius());
 	}
 
 	private static void applyRotate(GlyphTransform transform, RotateTrack track, float time, int index, int count) {

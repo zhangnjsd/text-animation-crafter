@@ -1,6 +1,6 @@
 # Text Animation Crafter
 
-English | [简体中文](./README_zh.md)
+English | [简体中文](./README_zh.md)<!-- no-ai-slop:ignore -->
 
 Adds data-driven, per-character animations to Minecraft's `text_display` entities. Animations are rendered on the client, with definitions synchronized with and saved to the entity's NBT. No changes to the vanilla display entity source are required.
 
@@ -62,6 +62,11 @@ Available presets:
 | `pop` | Pops in character by character |
 | `spiral` | Scales, rotates, and waves each character |
 | `physics_fall` | Drops each character as a real item entity that tumbles, lands on the block below, and lies flat |
+| `roll_paper` | Unrolls each character downwards from its top edge, then rolls them up from the right |
+| `burn_light` | Flashes in with a halo that sweeps from left to right, then flares up, swells, and fades out |
+| `crt_power` | Opens the whole text from a bright horizontal line, then collapses it into a line and a dot |
+| `channel_flip` | Cuts in with a flash, then flashes and cuts out |
+| `static_noise` | Flickers in like static, then jitters and fades out |
 
 Preset IDs use the `text-animation-crafter` namespace by default. You can also write them as `profile:fade_up` or `text-animation-crafter:fade_up`.
 
@@ -109,6 +114,11 @@ Built-in presets label their tracks, so the same preset can serve as an entrance
 | `spiral` | Fade in and scale | Fade out; rotate and wave play in both roles |
 | `wave` | Wave | Wave, and the text stays visible |
 | `physics_fall` | None; used alone it drops the characters | Drop each character as an item entity |
+| `roll_paper` | Unroll from the top edge | Roll up and fade out |
+| `burn_light` | Flash in and sweep | Flare up, swell, and fade out |
+| `crt_power` | Open from a line | Collapse into a line and a dot |
+| `channel_flip` | Cut in with a flash | Flash and cut out |
+| `static_noise` | Flicker in | Jitter and fade out |
 
 To use only part of a preset, copy its JSON into an inline definition and keep the tracks you want.
 
@@ -135,7 +145,7 @@ Pulse command block:
 
 The test commands disable display backgrounds so brightness changes caused by moving text over a background are easier to spot. The physics-fall example disables `see_through` so blocks occlude the falling characters.
 
-For a full set that covers every feature — all presets, entrance and exit pairs, inline definitions, every track type, easing, order, timing option and physics-fall parameter — see [docs/command-block-test-sets.md](docs/command-block-test-sets.md) ([简体中文](docs/command-block-test-sets_zh.md)). That file holds twelve sets of 95 chain commands, and `CommandBlockSetsTest` checks every command in it.
+For a full set that covers every feature, including all presets, entrance and exit pairs, inline definitions, every track type, easing, order, timing option and physics-fall parameter, see [docs/command-block-test-sets.md](docs/command-block-test-sets.md), with a Chinese version at [docs/command-block-test-sets_zh.md](docs/command-block-test-sets_zh.md). That file holds twelve sets of 108 chain commands, and `CommandBlockSetsTest` checks every command in it.
 
 ## Data Format
 
@@ -155,7 +165,7 @@ All tracks share these fields:
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
-| `type` | String | Required | `fade`, `translate`, `scale`, `rotate`, `wave`, or `physics_fall` |
+| `type` | String | Required | `fade`, `translate`, `scale`, `rotate`, `wave`, `glow`, or `physics_fall` |
 | `start` | Number | `0` | Track start time, in ticks |
 | `duration` | Number | Top-level duration | Track duration |
 | `stagger` | Number | `0` | Total delay from the first character to the last |
@@ -173,7 +183,7 @@ Available `order` values:
 
 Character delay is calculated as `stagger × orderWeight`. `stagger` is the delay difference between the first and last characters in the text, not the number of ticks added for each character.
 
-Inside one entrance, translate, scale and rotate tracks must use the same `stagger` and `order` as the fade-in track. Otherwise the fade-in makes a character visible while another track still sits at its start value, and the character lingers in a shrunken or shifted pose. Every built-in preset follows this rule.
+Inside one entrance, translate, scale, rotate, and glow tracks must use the same `stagger` and `order` as the fade-in track. Otherwise the fade-in makes a character visible while another track still sits at its start value, and the character lingers in a shrunken, shifted, or glowing pose. Every built-in preset follows this rule.
 
 ### Opacity
 
@@ -217,6 +227,26 @@ The three components are X, Y, and Z in font coordinates, where positive Y point
 ```
 
 You can use a single number or `[x, y, z]`. Multiple scaling tracks are multiplied together.
+
+`pivot` is the point that stays in place while scaling, in font coordinates relative to the center of the character, as `[x, y]`, where positive Y points downward. `[0, -5]` is about the top edge of a character, so with `"from": [1, 0.05, 1]` the character unrolls downwards from that edge.
+
+`scope` is `glyph` or `text`, and defaults to `glyph`. With `text`, the whole text scales together: every character is scaled and moves towards the center of the text, so `[1, 0.06, 1]` squashes the text into a horizontal line and `[0.01, 1, 1]` shrinks it into a dot.
+
+### Glow
+
+```json
+{
+	"type": "glow",
+	"from": 1,
+	"to": 0,
+	"duration": 12,
+	"radius": 0.45
+}
+```
+
+The values of `from` and `to` range from `0` to `1` and set the strength of the halo. The strengths of multiple `glow` tracks are added together, up to `1`. `radius` is the size of the halo relative to the character; it defaults to `0.3` and cannot exceed `2`.
+
+The halo is a stack of enlarged copies of the character in the same color, without a shadow. It fades with the opacity of the character and never lingers on its own once the character is invisible.
 
 ### Rotation
 

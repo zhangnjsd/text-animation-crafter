@@ -1,0 +1,75 @@
+{
+	"version": 1,
+	"duration": 140,
+	"loop": true,
+	"tracks": [
+		{
+			"type": "fade",
+			"role": "enter",
+			"start": 0,
+			"duration": 2,
+			"easing": "out_quad",
+			"from": 0,
+			"to": 1
+		},
+		{
+			"type": "scale",
+			"role": "enter",
+			"start": 0,
+			"duration": 8,
+			"easing": "out_expo",
+			"from": [1, 0.06, 1],
+			"to": [1, 1, 1],
+			"scope": "text"
+		},
+		{
+			"type": "glow",
+			"role": "enter",
+			"start": 0,
+			"duration": 12,
+			"easing": "out_quad",
+			"from": 1,
+			"to": 0,
+			"radius": 0.4
+		},
+		{
+			"type": "scale",
+			"role": "exit",
+			"start": 100,
+			"duration": 5,
+			"easing": "in_quad",
+			"from": [1, 1, 1],
+			"to": [1, 0.06, 1],
+			"scope": "text"
+		},
+		{
+			"type": "glow",
+			"role": "exit",
+			"start": 100,
+			"duration": 4,
+			"easing": "out_quad",
+			"from": 0,
+			"to": 1,
+			"radius": 0.4
+		},
+		{
+			"type": "scale",
+			"role": "exit",
+			"start": 105,
+			"duration": 5,
+			"easing": "in_quad",
+			"from": [1, 1, 1],
+			"to": [0.01, 1, 1],
+			"scope": "text"
+		},
+		{
+			"type": "fade",
+			"role": "exit",
+			"start": 108,
+			"duration": 4,
+			"easing": "in_quad",
+			"from": 1,
+			"to": 0
+		}
+	]
+}
