@@ -18,7 +18,7 @@ Currently supported:
 
 ## Requirements
 
-- Minecraft 26.3
+- Minecraft 26.3 or newer
 - Fabric Loader 0.20.1 or later
 - Fabric API
 - Java 25
